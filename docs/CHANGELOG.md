@@ -3,6 +3,20 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 0.6.0 — 2026-12-04
+
+- Added Blackmagic-style camera telemetry for lens, FPS, shutter, ISO, iris,
+  white balance and tint.
+- Added manual shutter and ISO controls through Camera2 capture requests, with
+  AUTO release and capability ranges from the active lens.
+- Added manual white balance (Kelvin + tint) using color-correction gains.
+- Iris is displayed from `LENS_INFO_AVAILABLE_APERTURES`; it is fixed on phones
+  and is intentionally not presented as adjustable.
+- Tapping a telemetry value opens a horizontal parameter ruler; AUTO releases
+  that parameter back to the camera.
+- Added an Android splash screen using the CamLink app icon instead of a black
+  starting window.
+
 ## 0.5.0 — 2026-12-04
 
 - Restored the **Outputs** section in Settings.

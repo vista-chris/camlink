@@ -8,6 +8,7 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.params.DynamicRangeProfiles
+import android.hardware.camera2.params.RggbChannelVector
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -331,7 +332,53 @@ class CameraEngine(
             report("The selected lens does not report ${mode.label.lowercase()} white balance.")
             return@post
         }
-        _state.update { it.copy(whiteBalanceMode = mode) }
+        _state.update { it.copy(whiteBalanceMode = mode, manualWhiteBalance = false) }
+        applyCaptureOptions()
+    }
+
+    fun setShutterNs(value: Long) = post {
+        val range = _state.value.capabilities.shutterRangeNs ?: run {
+            report("Manual shutter is not reported by this camera.")
+            return@post
+        }
+        val clamped = value.coerceIn(range.first, range.last)
+        _state.update { it.copy(shutterNs = clamped, shutterAuto = false) }
+        applyCaptureOptions()
+    }
+
+    fun setShutterAuto() = post {
+        _state.update { it.copy(shutterAuto = true) }
+        applyCaptureOptions()
+    }
+
+    fun setIso(value: Int) = post {
+        val range = _state.value.capabilities.isoRange ?: run {
+            report("Manual ISO is not reported by this camera.")
+            return@post
+        }
+        val clamped = value.coerceIn(range.first, range.last)
+        _state.update { it.copy(iso = clamped, isoAuto = false) }
+        applyCaptureOptions()
+    }
+
+    fun setIsoAuto() = post {
+        _state.update { it.copy(isoAuto = true) }
+        applyCaptureOptions()
+    }
+
+    fun setManualWhiteBalance(kelvin: Int, tint: Int) = post {
+        _state.update {
+            it.copy(
+                kelvin = kelvin.coerceIn(2000, 10000),
+                tint = tint.coerceIn(-100, 100),
+                manualWhiteBalance = true,
+            )
+        }
+        applyCaptureOptions()
+    }
+
+    fun setWhiteBalanceAuto() = post {
+        _state.update { it.copy(manualWhiteBalance = false) }
         applyCaptureOptions()
     }
 
@@ -866,6 +913,19 @@ class CameraEngine(
             ?.take(48)
             .orEmpty()
 
+        val shutterRange = characteristic(
+            camera2,
+            CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE,
+        )?.let { it.lower..it.upper }
+        val isoRange = characteristic(
+            camera2,
+            CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE,
+        )?.let { it.lower..it.upper }
+        val aperture = characteristic(
+            camera2,
+            CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES,
+        )?.minOrNull()
+
         val focusReported = characteristic(
             camera2,
             CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES,
@@ -924,6 +984,9 @@ class CameraEngine(
             maxZoom = zoomState?.maxZoomRatio ?: maxDigitalZoom,
             exposureRange = exposureRange?.let { it.lower..it.upper },
             exposureStepEv = step,
+            shutterRangeNs = shutterRange,
+            isoRange = isoRange,
+            aperture = aperture,
             focusModes = focusModes,
             whiteBalanceModes = whiteBalanceModes,
             hasFlash = cameraInfo.hasFlashUnit(),
@@ -953,6 +1016,12 @@ class CameraEngine(
                 capabilities = capabilities,
                 zoomRatio = zoomState?.zoomRatio ?: it.zoomRatio,
                 exposureIndex = exposureIndex,
+                shutterNs = it.shutterNs.takeIf { value -> value > 0L }
+                    ?: shutterRange?.let { range -> 20_000_000L.coerceIn(range.first, range.last) }
+                    ?: 0L,
+                iso = it.iso.takeIf { value -> value > 0 }
+                    ?: isoRange?.let { range -> 400.coerceIn(range.first, range.last) }
+                    ?: 0,
                 focusMode = selectedFocus,
                 whiteBalanceMode = selectedWhiteBalance,
                 fps = resolvedFps(),
@@ -985,14 +1054,50 @@ class CameraEngine(
             )
             hasOption = true
         }
-        if (capabilities.whiteBalanceModes.contains(state.whiteBalanceMode)) {
+        if (state.manualWhiteBalance) {
+            builder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AWB_MODE,
+                CaptureRequest.CONTROL_AWB_MODE_OFF,
+            )
+            builder.setCaptureRequestOption(
+                CaptureRequest.COLOR_CORRECTION_MODE,
+                CaptureRequest.COLOR_CORRECTION_MODE_TRANSFORM_MATRIX,
+            )
+            builder.setCaptureRequestOption(
+                CaptureRequest.COLOR_CORRECTION_GAINS,
+                whiteBalanceGains(state.kelvin, state.tint),
+            )
+            hasOption = true
+        } else if (capabilities.whiteBalanceModes.contains(state.whiteBalanceMode)) {
             builder.setCaptureRequestOption(
                 CaptureRequest.CONTROL_AWB_MODE,
                 state.whiteBalanceMode.camera2Mode,
             )
             hasOption = true
         }
-        if (capabilities.exposureRange != null) {
+        val manualExposure = !state.shutterAuto || !state.isoAuto
+        if (manualExposure) {
+            builder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AE_MODE,
+                CaptureRequest.CONTROL_AE_MODE_OFF,
+            )
+            builder.setCaptureRequestOption(
+                CaptureRequest.SENSOR_EXPOSURE_TIME,
+                state.shutterNs.coerceAtLeast(1L),
+            )
+            builder.setCaptureRequestOption(
+                CaptureRequest.SENSOR_SENSITIVITY,
+                state.iso.coerceAtLeast(1),
+            )
+            hasOption = true
+        } else {
+            builder.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AE_MODE,
+                CaptureRequest.CONTROL_AE_MODE_ON,
+            )
+            hasOption = true
+        }
+        if (capabilities.exposureRange != null && !manualExposure) {
             builder.setCaptureRequestOption(
                 CaptureRequest.CONTROL_AE_LOCK,
                 state.exposureMode == ExposureMode.LOCKED,
@@ -1010,6 +1115,14 @@ class CameraEngine(
                 AppLog.w("Camera2 capture options rejected", it)
                 report("This camera rejected a manual control setting.")
             }
+    }
+
+    private fun whiteBalanceGains(kelvin: Int, tint: Int): RggbChannelVector {
+        val kelvinOffset = (kelvin - 5600).coerceIn(-3000, 4000) / 4000f
+        val green = (1f - tint / 100f * 0.35f).coerceIn(0.25f, 4f)
+        val red = (1f + kelvinOffset * 0.55f).coerceIn(0.25f, 4f)
+        val blue = (1f - kelvinOffset * 0.55f).coerceIn(0.25f, 4f)
+        return RggbChannelVector(red, green, blue, green)
     }
 
     private fun fpsRangeFor(fps: Int): Range<Int>? {

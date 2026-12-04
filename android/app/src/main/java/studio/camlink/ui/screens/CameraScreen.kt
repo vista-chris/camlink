@@ -87,7 +87,11 @@ import studio.camlink.ui.components.BatteryIndicator
 import studio.camlink.ui.components.CameraOverlays
 import studio.camlink.ui.components.ConfirmDialog
 import studio.camlink.ui.components.IconCircleButton
+import studio.camlink.ui.components.HudMetric
 import studio.camlink.ui.components.KeepScreenOn
+import studio.camlink.ui.components.ManualBlue
+import studio.camlink.ui.components.ManualControl
+import studio.camlink.ui.components.ManualRuler
 import studio.camlink.ui.components.ZoomScale
 import studio.camlink.ui.components.ZoomScaleHorizontal
 import studio.camlink.ui.components.WarningBanner
@@ -129,6 +133,7 @@ fun CameraScreen(
     var focusPoint by remember { mutableStateOf<Offset?>(null) }
     var showControls by remember { mutableStateOf(false) }
     var showAllDetails by remember { mutableStateOf(false) }
+    var manualControl by remember { mutableStateOf<ManualControl?>(null) }
 
     val levelMonitor = remember { LevelMonitor(context) }
     val roll by levelMonitor.rollDegrees.collectAsStateWithLifecycle()
@@ -248,31 +253,69 @@ fun CameraScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        text = "CAMLink",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Accent,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = state.lens?.label ?: "Camera",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                    )
-                    Text(
-                        text = buildString {
-                            append(Formatters.dimensions(state.resolution.width, state.resolution.height))
-                            append(" · ${state.fps} fps")
-                            if (state.measuredFps > 0f) append(" · ${Formatters.fps(state.measuredFps)}")
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary,
-                    )
-                    Text(
-                        text = "${state.focusMode.label} · WB ${state.whiteBalanceMode.label} · EV ${Formatters.ev(state.exposureEv)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextTertiary,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "CAMLink",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Accent,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = "${Formatters.dimensions(state.resolution.width, state.resolution.height)} · ${state.fps}p",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        )
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        HudMetric(
+                            label = "LENS",
+                            value = state.lens?.focalLengthMm?.let { "${it.roundToInt()}mm" } ?: "—",
+                        )
+                        HudMetric(label = "FPS", value = state.fps.toString())
+                        HudMetric(
+                            label = "SHUTTER",
+                            value = if (state.shutterAuto) "A ${Formatters.shutter(state.shutterNs)}" else Formatters.shutter(state.shutterNs),
+                            selected = manualControl == ManualControl.SHUTTER,
+                            onClick = {
+                                manualControl = if (manualControl == ManualControl.SHUTTER) null else ManualControl.SHUTTER
+                            },
+                        )
+                        HudMetric(
+                            label = "ISO",
+                            value = if (state.isoAuto) "A ${state.iso.takeIf { it > 0 } ?: ""}".trim() else state.iso.toString(),
+                            selected = manualControl == ManualControl.ISO,
+                            onClick = {
+                                manualControl = if (manualControl == ManualControl.ISO) null else ManualControl.ISO
+                            },
+                        )
+                        HudMetric(
+                            label = "IRIS",
+                            value = state.capabilities.aperture?.let { "f/${String.format(java.util.Locale.US, "%.1f", it)}" } ?: "—",
+                        )
+                        HudMetric(
+                            label = "WB",
+                            value = if (state.manualWhiteBalance) "${state.kelvin}K" else "A ${state.kelvin}K",
+                            selected = manualControl == ManualControl.WHITE_BALANCE,
+                            onClick = {
+                                manualControl = if (manualControl == ManualControl.WHITE_BALANCE) null else ManualControl.WHITE_BALANCE
+                            },
+                        )
+                        HudMetric(
+                            label = "TINT",
+                            value = if (state.manualWhiteBalance) state.tint.toString() else "A ${state.tint}",
+                            selected = manualControl == ManualControl.TINT,
+                            onClick = {
+                                manualControl = if (manualControl == ManualControl.TINT) null else ManualControl.TINT
+                            },
+                        )
+                    }
                 }
                 if (state.recording) {
                     Text(
@@ -318,7 +361,7 @@ fun CameraScreen(
             }
         }
 
-        if (landscape && !tablet && state.capabilities.maxZoom > state.capabilities.minZoom + 0.01f) {
+        if (landscape && manualControl == null && !tablet && state.capabilities.maxZoom > state.capabilities.minZoom + 0.01f) {
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -350,7 +393,79 @@ fun CameraScreen(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 14.dp),
         ) {
-            if (!landscape && state.capabilities.maxZoom > state.capabilities.minZoom + 0.01f) {
+            val activeManual = manualControl
+            if (activeManual != null) {
+                val shutterStops = remember(state.capabilities.shutterRangeNs) {
+                    val range = state.capabilities.shutterRangeNs
+                    listOf(24, 25, 30, 48, 50, 60, 96, 100, 120, 125, 250, 500, 1000, 2000)
+                        .map { 1_000_000_000L / it }
+                        .filter { range == null || it in range }
+                        .ifEmpty { listOf(20_000_000L) }
+                }
+                val isoStops = remember(state.capabilities.isoRange) {
+                    val range = state.capabilities.isoRange
+                    listOf(100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600)
+                        .filter { range == null || it in range }
+                        .ifEmpty { listOf(400) }
+                }
+                val wbStops = remember { (3000..7000 step 250).toList() }
+                val tintStops = remember { (-50..50 step 5).toList() }
+                when (activeManual) {
+                    ManualControl.SHUTTER -> {
+                        val index = shutterStops.indices.minByOrNull {
+                            kotlin.math.abs(shutterStops[it] - state.shutterNs)
+                        } ?: 0
+                        ManualRuler(
+                            title = "SHUTTER",
+                            labels = shutterStops.map(Formatters::shutter),
+                            selectedIndex = index,
+                            auto = state.shutterAuto,
+                            onIndexChange = { viewModel.setShutterNs(shutterStops[it]) },
+                            onAuto = viewModel::setShutterAuto,
+                        )
+                    }
+                    ManualControl.ISO -> {
+                        val index = isoStops.indices.minByOrNull {
+                            kotlin.math.abs(isoStops[it] - state.iso)
+                        } ?: 0
+                        ManualRuler(
+                            title = "ISO",
+                            labels = isoStops.map { it.toString() },
+                            selectedIndex = index,
+                            auto = state.isoAuto,
+                            onIndexChange = { viewModel.setIso(isoStops[it]) },
+                            onAuto = viewModel::setIsoAuto,
+                        )
+                    }
+                    ManualControl.WHITE_BALANCE -> {
+                        val index = wbStops.indices.minByOrNull {
+                            kotlin.math.abs(wbStops[it] - state.kelvin)
+                        } ?: 0
+                        ManualRuler(
+                            title = "WHITE BALANCE",
+                            labels = wbStops.map { "${it}K" },
+                            selectedIndex = index,
+                            auto = !state.manualWhiteBalance,
+                            onIndexChange = { viewModel.setManualWhiteBalance(wbStops[it], state.tint) },
+                            onAuto = viewModel::setWhiteBalanceAuto,
+                        )
+                    }
+                    ManualControl.TINT -> {
+                        val index = tintStops.indices.minByOrNull {
+                            kotlin.math.abs(tintStops[it] - state.tint)
+                        } ?: 0
+                        ManualRuler(
+                            title = "TINT",
+                            labels = tintStops.map { it.toString() },
+                            selectedIndex = index,
+                            auto = !state.manualWhiteBalance,
+                            onIndexChange = { viewModel.setManualWhiteBalance(state.kelvin, tintStops[it]) },
+                            onAuto = viewModel::setWhiteBalanceAuto,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+            } else if (!landscape && state.capabilities.maxZoom > state.capabilities.minZoom + 0.01f) {
                 ZoomScaleHorizontal(
                     minZoom = state.capabilities.minZoom,
                     maxZoom = state.capabilities.maxZoom,

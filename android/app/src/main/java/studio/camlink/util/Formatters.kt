@@ -103,6 +103,18 @@ object Formatters {
     }
 
     fun dimensions(width: Int, height: Int): String = if (width > 0 && height > 0) "${width}×${height}" else "—"
+
+    fun shutter(nanoseconds: Long): String {
+        if (nanoseconds <= 0L) return "A"
+        val seconds = nanoseconds / 1_000_000_000.0
+        return if (seconds >= 1.0) {
+            String.format(Locale.US, "%.1fs", seconds)
+        } else {
+            "1/${(1.0 / seconds).roundToInt()}"
+        }
+    }
+
+    fun iso(value: Int): String = if (value > 0) value.toString() else "A"
 }
 
 object DeviceInfo {

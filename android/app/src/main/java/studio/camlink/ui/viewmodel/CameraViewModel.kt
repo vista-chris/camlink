@@ -66,6 +66,18 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
     fun capturePhoto() = engine.capturePhoto()
 
+    fun setShutterNs(value: Long) = engine.setShutterNs(value)
+
+    fun setShutterAuto() = engine.setShutterAuto()
+
+    fun setIso(value: Int) = engine.setIso(value)
+
+    fun setIsoAuto() = engine.setIsoAuto()
+
+    fun setManualWhiteBalance(kelvin: Int, tint: Int) = engine.setManualWhiteBalance(kelvin, tint)
+
+    fun setWhiteBalanceAuto() = engine.setWhiteBalanceAuto()
+
     fun startRecording() = engine.startRecording()
 
     fun stopRecording() = engine.stopRecording()
