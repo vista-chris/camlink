@@ -3,15 +3,15 @@
 A signed debug APK is built at:
 
 ```text
-dist/CamLink-0.6.0-debug.apk
+dist/CamLink-0.7.0-debug.apk
 ```
 
 - Package: `studio.camlink.debug`
-- Version: `0.6.0-debug`
-- Version code: `6`
+- Version: `0.7.0-debug`
+- Version code: `7`
 - Minimum Android: 8.0 (API 26)
 - Target: Android 15 (API 35)
-- SHA-256: `f4caccbe08789f9d40bf7d13c9a3ed60b72eaa791cd67101d809cf38581c0981`
+- SHA-256: `fb98afaed20099b215ae3ba10b9bcc216af0ecd779b72387509f3f09aa9db56b`
 
 The APK is debug-signed. It is for sideloading/testing, not Play Store
 distribution and not production signing.
@@ -26,7 +26,7 @@ distribution and not production signing.
 
 ```bash
 adb devices
-adb install -r dist/CamLink-0.6.0-debug.apk
+adb install -r dist/CamLink-0.7.0-debug.apk
 ```
 
 If `adb` is not on your PATH, use the SDK copy, for example
@@ -34,7 +34,7 @@ If `adb` is not on your PATH, use the SDK copy, for example
 
 ### Option B — copy the file to the phone
 
-1. Transfer `dist/CamLink-0.6.0-debug.apk` to the phone (USB file transfer,
+1. Transfer `dist/CamLink-0.7.0-debug.apk` to the phone (USB file transfer,
    Nearby Share, Google Drive, etc.).
 2. Tap the APK in Files/Downloads.
 3. Allow **Install unknown apps** for the file manager/browser when prompted.
@@ -60,8 +60,7 @@ link itself; there is no `npm start`, signaling server, domain or cloud account.
    alive when the screen is off; use **Stop** in the app or notification to end
    it.
 
-Direct mode uses MJPEG at 1280×720/15 fps, the same compatibility approach as
-IP Webcam/DroidCam-style links. It works with OBS Browser Source and does not
+Direct mode uses MJPEG at the resolution and frame rate selected in **Settings → Video**. The default is 1080p/30; higher modes need more CPU and Wi-Fi bandwidth. It works with OBS Browser Source and does not
 need a plugin. It is **video-only**; the broadcast/session UI has been removed.
 
 The server uses port **8080**. The 8-character code is stored on the phone and persists across CamLink restarts, so the OBS URL stays stable while the phone keeps the same IP and port.

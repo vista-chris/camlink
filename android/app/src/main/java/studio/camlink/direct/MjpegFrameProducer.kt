@@ -9,19 +9,23 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Converts the CameraX analysis frame into a JPEG for the direct MJPEG server.
- * This path is intentionally limited to 720p/15 fps so it stays usable on
- * mid-range phones and leaves CPU headroom for the camera pipeline.
+ * Frame rate follows the selected camera frame rate; JPEG quality is kept high
+ * so OBS does not show the ringing and soft edges of a low-quality MJPEG feed.
  */
-class MjpegFrameProducer : CameraFrameConsumer {
+class MjpegFrameProducer(
+    targetFps: Int = 15,
+    private val jpegQuality: Int = 86,
+) : CameraFrameConsumer {
     @Volatile
     var latestJpeg: ByteArray? = null
         private set
 
     private var lastEncodedAt = 0L
+    private val frameIntervalMs = (1000L / targetFps.coerceIn(1, 60)).coerceAtLeast(16L)
 
     override fun onFrame(image: ImageProxy, rotationDegrees: Int, timestamp: Long) {
         val now = SystemClock.elapsedRealtime()
-        if (now - lastEncodedAt < FRAME_INTERVAL_MS) return
+        if (now - lastEncodedAt < frameIntervalMs) return
         lastEncodedAt = now
         val source = runCatching { image.toBitmap() }.getOrNull() ?: return
         var rotated: Bitmap? = null
@@ -34,16 +38,11 @@ class MjpegFrameProducer : CameraFrameConsumer {
                     .also { rotated = it }
             }
             val bytes = ByteArrayOutputStream(64 * 1024)
-            output.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, bytes)
+            output.compress(Bitmap.CompressFormat.JPEG, jpegQuality.coerceIn(40, 95), bytes)
             latestJpeg = bytes.toByteArray()
         } finally {
             rotated?.recycle()
             source.recycle()
         }
-    }
-
-    private companion object {
-        const val FRAME_INTERVAL_MS = 66L // ~15 fps
-        const val JPEG_QUALITY = 62
     }
 }

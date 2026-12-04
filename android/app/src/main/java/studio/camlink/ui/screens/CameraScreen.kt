@@ -83,7 +83,6 @@ import studio.camlink.AppContainer
 import studio.camlink.camera.CameraState
 import studio.camlink.camera.LevelMonitor
 import studio.camlink.data.AppSettings
-import studio.camlink.ui.components.BatteryIndicator
 import studio.camlink.ui.components.CameraOverlays
 import studio.camlink.ui.components.ConfirmDialog
 import studio.camlink.ui.components.IconCircleButton
@@ -180,6 +179,7 @@ fun CameraScreen(
         val compact = maxHeight < 520.dp
         val landscape = maxWidth > maxHeight
         val tablet = maxWidth >= 1_000.dp
+        val landscapeZoomHeight = maxOf(160.dp, maxHeight - 190.dp)
 
         if (permissions.cameraGranted) {
             AndroidView(
@@ -277,8 +277,19 @@ fun CameraScreen(
                         HudMetric(
                             label = "LENS",
                             value = state.lens?.focalLengthMm?.let { "${it.roundToInt()}mm" } ?: "—",
+                            selected = manualControl == ManualControl.LENS,
+                            onClick = {
+                                manualControl = if (manualControl == ManualControl.LENS) null else ManualControl.LENS
+                            },
                         )
-                        HudMetric(label = "FPS", value = state.fps.toString())
+                        HudMetric(
+                            label = "FPS",
+                            value = state.fps.toString(),
+                            selected = manualControl == ManualControl.FPS,
+                            onClick = {
+                                manualControl = if (manualControl == ManualControl.FPS) null else ManualControl.FPS
+                            },
+                        )
                         HudMetric(
                             label = "SHUTTER",
                             value = if (state.shutterAuto) "A ${Formatters.shutter(state.shutterNs)}" else Formatters.shutter(state.shutterNs),
@@ -324,9 +335,7 @@ fun CameraScreen(
                         color = studio.camlink.ui.theme.LiveRed,
                         fontWeight = FontWeight.Bold,
                     )
-                    Spacer(Modifier.width(10.dp))
                 }
-                BatteryIndicator()
             }
         }
 
@@ -380,7 +389,7 @@ fun CameraScreen(
                     maxZoom = state.capabilities.maxZoom,
                     value = state.zoomRatio,
                     onValueChange = viewModel::setZoom,
-                    height = 140.dp,
+                    height = landscapeZoomHeight,
                 )
             }
         }
@@ -411,6 +420,30 @@ fun CameraScreen(
                 val wbStops = remember { (3000..7000 step 250).toList() }
                 val tintStops = remember { (-50..50 step 5).toList() }
                 when (activeManual) {
+                    ManualControl.LENS -> {
+                        val lenses = state.capabilities.lenses
+                        val index = lenses.indexOfFirst { it.cameraId == state.lens?.cameraId }.coerceAtLeast(0)
+                        ManualRuler(
+                            title = "LENS",
+                            labels = lenses.map { it.label },
+                            selectedIndex = index,
+                            auto = false,
+                            onIndexChange = { lenses.getOrNull(it)?.let { lens -> viewModel.setLens(lens.cameraId) } },
+                            onAuto = {},
+                        )
+                    }
+                    ManualControl.FPS -> {
+                        val fpsValues = state.capabilities.fpsOptions.ifEmpty { listOf(state.fps) }
+                        val index = fpsValues.indexOf(state.fps).coerceAtLeast(0)
+                        ManualRuler(
+                            title = "FPS",
+                            labels = fpsValues.map { it.toString() },
+                            selectedIndex = index,
+                            auto = false,
+                            onIndexChange = { fpsValues.getOrNull(it)?.let(viewModel::setFps) },
+                            onAuto = {},
+                        )
+                    }
                     ManualControl.SHUTTER -> {
                         val index = shutterStops.indices.minByOrNull {
                             kotlin.math.abs(shutterStops[it] - state.shutterNs)

@@ -75,10 +75,10 @@ certificate or cloud service is required.**
 ### Install the Android app
 
 A signed debug APK is built at
-[`dist/CamLink-0.6.0-debug.apk`](dist/CamLink-0.6.0-debug.apk):
+[`dist/CamLink-0.7.0-debug.apk`](dist/CamLink-0.7.0-debug.apk):
 
 ```bash
-adb install -r dist/CamLink-0.6.0-debug.apk
+adb install -r dist/CamLink-0.7.0-debug.apk
 ```
 
 Or copy the APK to the phone and tap it. Open **CamLink → Link → Start camera
@@ -279,7 +279,7 @@ Last verified on this checkout:
 
 ## Native apps
 
-Current Android version: **0.6.0** (versionCode 6). See [CHANGELOG](docs/CHANGELOG.md).
+Current Android version: **0.7.0** (versionCode 7). See [CHANGELOG](docs/CHANGELOG.md).
 
 - [Android README](android/README.md)
 - [Android install guide](docs/ANDROID_INSTALL.md)

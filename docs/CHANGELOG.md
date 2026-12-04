@@ -3,6 +3,16 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 0.7.0 — 2026-12-04
+
+- HUD metrics now show each value below its label.
+- LENS and FPS are tappable and open dedicated parameter rulers.
+- Removed the battery percentage from the HUD.
+- Direct MJPEG output now uses the selected camera resolution and frame rate
+  instead of forcing 720p/15; JPEG quality raised to 86.
+- Landscape vertical zoom scale now fills almost the whole available height.
+- Added app-icon splash screen (replacing the black startup window).
+
 ## 0.6.0 — 2026-12-04
 
 - Added Blackmagic-style camera telemetry for lens, FPS, shutter, ISO, iris,

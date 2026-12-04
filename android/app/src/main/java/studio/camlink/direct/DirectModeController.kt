@@ -23,8 +23,6 @@ class DirectModeController(
 
     private var server: DirectStreamServer? = null
     private var producer: MjpegFrameProducer? = null
-    private var previousResolution: android.util.Size? = null
-    private var previousFps: Int? = null
     private val preferences = context.getSharedPreferences("camlink_direct", Context.MODE_PRIVATE)
 
     @Synchronized
@@ -37,7 +35,11 @@ class DirectModeController(
             return message
         }
         val token = persistentCode()
-        val frameProducer = MjpegFrameProducer()
+        val cameraState = cameraEngine.state.value
+        val targetWidth = cameraState.resolution.width
+        val targetHeight = cameraState.resolution.height
+        val targetFps = cameraState.fps.coerceIn(1, 60)
+        val frameProducer = MjpegFrameProducer(targetFps = targetFps, jpegQuality = 86)
         val nextServer = DirectStreamServer(
             port = PORT,
             token = token,
@@ -51,10 +53,6 @@ class DirectModeController(
             return message
         }
 
-        previousResolution = cameraEngine.state.value.resolution
-        previousFps = cameraEngine.state.value.fps
-        cameraEngine.setResolution(1280, 720)
-        cameraEngine.setFps(15)
         cameraEngine.setServiceActive(true)
         cameraEngine.addFrameConsumer(frameProducer)
         producer = frameProducer
@@ -64,8 +62,8 @@ class DirectModeController(
             running = true,
             url = url,
             startedAt = System.currentTimeMillis(),
-            resolution = "1280×720",
-            fps = 15,
+            resolution = "${targetWidth}×${targetHeight}",
+            fps = targetFps,
         )
         Log.i(TAG, "Direct camera link started: $url")
         return null
@@ -79,10 +77,6 @@ class DirectModeController(
         runCatching { server?.stop() }
         server = null
         cameraEngine.setServiceActive(false)
-        previousResolution?.let { cameraEngine.setResolution(it.width, it.height) }
-        previousFps?.let { cameraEngine.setFps(it) }
-        previousResolution = null
-        previousFps = null
         _state.value = DirectModeState()
         Log.i(TAG, "Direct camera link stopped")
     }

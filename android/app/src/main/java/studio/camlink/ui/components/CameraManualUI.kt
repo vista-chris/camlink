@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import studio.camlink.ui.theme.TextSecondary
 
 enum class ManualControl(val label: String) {
+    LENS("LENS"),
+    FPS("FPS"),
     SHUTTER("SHUTTER"),
     ISO("ISO"),
     WHITE_BALANCE("WB"),
@@ -52,21 +54,20 @@ fun HudMetric(
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
-    Row(
+    androidx.compose.foundation.layout.Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(RoundedCornerShape(4.dp))
             .then(if (selected) Modifier.background(ManualBlue) else Modifier)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 6.dp, vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 5.dp, vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             label,
             style = MaterialTheme.typography.labelSmall,
             color = if (selected) Color.White.copy(alpha = 0.72f) else TextSecondary,
             fontFamily = FontFamily.Monospace,
-            fontSize = 8.sp,
+            fontSize = 7.sp,
         )
         Text(
             value,
@@ -74,6 +75,7 @@ fun HudMetric(
             color = if (selected) Color.White else Color.White.copy(alpha = 0.92f),
             fontWeight = FontWeight.SemiBold,
             fontFamily = FontFamily.Monospace,
+            maxLines = 1,
         )
     }
 }
