@@ -1,0 +1,251 @@
+package studio.camlink.direct
+
+import android.util.Log
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStream
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Tiny HTTP/MJPEG server that runs entirely on the phone.
+ *
+ * The OBS Browser Source loads `/`, which contains one full-screen <img> pointing
+ * at `/video`. That multipart endpoint is the same MJPEG approach used by
+ * IP Webcam and works in OBS/Chromium without a companion server or plugin.
+ *
+ * The session token is required in the query string. This keeps the camera feed
+ * unguessable on a shared LAN while still allowing the URL to be pasted directly
+ * into OBS.
+ */
+class DirectStreamServer(
+    port: Int,
+    private val token: String,
+    private val frameProvider: () -> ByteArray?,
+    private val onViewerCount: (Int) -> Unit,
+    private val onFrameWritten: () -> Unit,
+) {
+    private val requestedPort = port
+    private val running = AtomicBoolean(false)
+    private val viewers = AtomicInteger(0)
+    private val clients = java.util.concurrent.ConcurrentHashMap.newKeySet<Socket>()
+    private val executor = Executors.newCachedThreadPool { runnable ->
+        Thread(runnable, "CamLink-DirectHTTP").apply { isDaemon = true }
+    }
+    private var serverSocket: ServerSocket? = null
+    private var acceptThread: Thread? = null
+
+    @Volatile
+    var boundPort: Int = requestedPort
+        private set
+
+    fun start() {
+        check(!running.get()) { "Server already running" }
+        val socket = ServerSocket(requestedPort)
+        boundPort = socket.localPort
+        serverSocket = socket
+        running.set(true)
+        acceptThread = Thread({
+            while (running.get()) {
+                try {
+                    val client = socket.accept()
+                    clients.add(client)
+                    executor.execute { handle(client) }
+                } catch (error: Throwable) {
+                    if (running.get()) Log.w(TAG, "Direct HTTP accept failed", error)
+                }
+            }
+        }, "CamLink-DirectAccept").apply {
+            isDaemon = true
+            start()
+        }
+        Log.i(TAG, "Direct camera server on port $boundPort")
+    }
+
+    fun stop() {
+        running.set(false)
+        runCatching { serverSocket?.close() }
+        serverSocket = null
+        clients.forEach { runCatching { it.close() } }
+        clients.clear()
+        executor.shutdownNow()
+        acceptThread?.interrupt()
+        acceptThread = null
+    }
+
+    fun viewerCount(): Int = viewers.get()
+
+    fun frameCount(): Long = frameCounter
+
+    private fun handle(client: Socket) {
+        try {
+            client.soTimeout = 10_000
+            val input = BufferedReader(InputStreamReader(client.getInputStream(), StandardCharsets.US_ASCII))
+            val requestLine = input.readLine() ?: return
+            while (true) {
+                val line = input.readLine() ?: break
+                if (line.isEmpty()) break
+            }
+            val parts = requestLine.split(' ')
+            if (parts.size < 2 || parts[0] != "GET") {
+                writeTextResponse(client, 405, "Method Not Allowed", "Only GET is supported.")
+                return
+            }
+            val rawPath = parts[1].substringBefore('#')
+            val path = rawPath.substringBefore('?')
+            val query = rawPath.substringAfter('?', "").split('&').associate {
+                val pair = it.split('=', limit = 2)
+                (pair.getOrNull(0) ?: "") to URLDecoder.decode(pair.getOrNull(1) ?: "", "UTF-8")
+            }
+            val shortCode = if (path.startsWith("/c/")) path.removePrefix("/c/") else null
+            if ((query["k"] ?: shortCode) != token) {
+                writeTextResponse(client, 403, "This link is private", "Open the exact URL shown in CamLink.")
+                return
+            }
+            when {
+                path == "/" || path == "/index.html" || path == "/c/$token" ->
+                    writeTextResponse(client, 200, null, receiverPage())
+                path == "/health" -> writeTextResponse(
+                    client,
+                    200,
+                    null,
+                    """{"app":"camlink","mode":"direct","viewers":${viewers.get()},"frames":$frameCounter}""",
+                    "application/json",
+                )
+                path == "/snapshot.jpg" -> {
+                    val frame = frameProvider()
+                    if (frame == null) writeTextResponse(client, 503, "No frame", "Camera is starting.")
+                    else writeJpeg(client, frame)
+                }
+                path == "/video" -> streamMjpeg(client)
+                else -> writeTextResponse(client, 404, "Not found", "Use /c/<code> for the OBS page or /video for MJPEG.")
+            }
+        } catch (error: Throwable) {
+            if (running.get()) Log.d(TAG, "Client closed: ${error.message}")
+        } finally {
+            clients.remove(client)
+            runCatching { client.close() }
+        }
+    }
+
+    private fun streamMjpeg(client: Socket) {
+        val output = client.getOutputStream()
+        writeHeaders(output, "multipart/x-mixed-replace; boundary=frame")
+        var last: ByteArray? = null
+        val count = viewers.incrementAndGet()
+        onViewerCount(count)
+        try {
+            while (running.get() && !client.isClosed) {
+                val frame = frameProvider()
+                if (frame != null && frame !== last) {
+                    output.write(
+                        "--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${frame.size}\r\n\r\n"
+                            .toByteArray(StandardCharsets.US_ASCII),
+                    )
+                    output.write(frame)
+                    output.write("\r\n".toByteArray(StandardCharsets.US_ASCII))
+                    output.flush()
+                    last = frame
+                    frameCounter += 1
+                    onFrameWritten()
+                } else {
+                    Thread.sleep(25)
+                }
+            }
+        } finally {
+            val remaining = viewers.decrementAndGet()
+            onViewerCount(remaining)
+        }
+    }
+
+    @Volatile
+    private var frameCounter: Long = 0
+
+    private fun writeJpeg(client: Socket, frame: ByteArray) {
+        val output = client.getOutputStream()
+        writeHeaders(output, "image/jpeg")
+        output.write(frame)
+        output.flush()
+    }
+
+    private fun writeHeaders(output: OutputStream, contentType: String) {
+        output.write(
+            ("HTTP/1.1 200 OK\r\n" +
+                "Content-Type: $contentType\r\n" +
+                "Cache-Control: no-store, no-cache, must-revalidate\r\n" +
+                "Pragma: no-cache\r\n" +
+                "Access-Control-Allow-Origin: *\r\n" +
+                "Connection: close\r\n\r\n").toByteArray(StandardCharsets.US_ASCII),
+        )
+        output.flush()
+    }
+
+    private fun writeTextResponse(
+        client: Socket,
+        status: Int,
+        title: String?,
+        body: String,
+        contentType: String = "text/html; charset=utf-8",
+    ) {
+        val reason = when (status) {
+            200 -> "OK"
+            403 -> "Forbidden"
+            404 -> "Not Found"
+            405 -> "Method Not Allowed"
+            503 -> "Service Unavailable"
+            else -> "Error"
+        }
+        val bytes = if (contentType.startsWith("text/html")) {
+            if (title == null) body.toByteArray(StandardCharsets.UTF_8)
+            else errorPage(title, body).toByteArray(StandardCharsets.UTF_8)
+        } else {
+            body.toByteArray(StandardCharsets.UTF_8)
+        }
+        val output = client.getOutputStream()
+        output.write(
+            ("HTTP/1.1 $status $reason\r\n" +
+                "Content-Type: $contentType\r\n" +
+                "Content-Length: ${bytes.size}\r\n" +
+                "Cache-Control: no-store\r\n" +
+                "Connection: close\r\n\r\n").toByteArray(StandardCharsets.US_ASCII),
+        )
+        output.write(bytes)
+        output.flush()
+    }
+
+    private fun errorPage(title: String, body: String): String =
+        """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>$title</title><style>body{margin:0;background:#080a0c;color:#eee;font:14px system-ui;display:grid;place-items:center;min-height:100vh}
+        main{max-width:440px;padding:28px;border:1px solid #333;border-radius:12px;background:#101418}code{color:#ff7a1a}</style></head>
+        <body><main><h1>$title</h1><p>$body</p><p><code>CamLink Direct</code></p></main></body></html>"""
+
+    private fun receiverPage(): String =
+        """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CamLink Direct</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+#camera{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
+</style>
+</head>
+<body>
+<img id="camera" src="/video?k=$token" alt="CamLink camera">
+<script>
+const img=document.getElementById('camera');
+img.addEventListener('error',()=>{setTimeout(()=>{img.src='/video?k=$token&t='+Date.now()},1000)});
+</script>
+</body>
+</html>"""
+
+    private companion object {
+        const val TAG = "CamLinkDirect"
+    }
+}

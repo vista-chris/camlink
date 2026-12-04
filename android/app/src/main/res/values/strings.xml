@@ -1,0 +1,186 @@
+<resources>
+    <string name="app_name">CamLink</string>
+
+    <!-- Navigation -->
+    <string name="nav_camera">Camera</string>
+    <string name="nav_connections">Link</string>
+    <string name="nav_presets">Presets</string>
+    <string name="nav_gallery">Gallery</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Permissions -->
+    <string name="camera_permission_title">Camera access required</string>
+    <string name="camera_permission_body">CamLink needs the camera to build a live viewfinder and broadcast track. Video stays on this device until you start a session.</string>
+    <string name="grant_camera">Allow camera</string>
+    <string name="microphone_permission_body">The microphone is optional. Without it the broadcast is video-only.</string>
+    <string name="grant_permissions">Grant permissions</string>
+    <string name="permission_granted">Granted</string>
+    <string name="permission_required">Required</string>
+    <string name="notifications_permission_body">Notifications keep the broadcast foreground service visible and give you a stop control.</string>
+    <string name="storage_permission_body">Android 9 and older need storage access to save stills into Pictures/CamLink.</string>
+
+    <!-- Broadcast lifecycle -->
+    <string name="go_live">Go live</string>
+    <string name="stop_broadcast">End broadcast</string>
+    <string name="live">LIVE</string>
+    <string name="offline">Offline</string>
+    <string name="starting">Starting</string>
+    <string name="reconnecting">Reconnecting</string>
+    <string name="paused">Paused</string>
+    <string name="viewers">Viewers</string>
+    <string name="viewer_count">%1$d viewers</string>
+    <string name="share_link">Share link</string>
+    <string name="copy_link">Copy link</string>
+    <string name="copied">Viewer link copied</string>
+    <string name="rotate_link">Rotate link</string>
+    <string name="rotate_title">Rotate viewer link?</string>
+    <string name="rotate_body">A new link is generated and every connected viewer is disconnected. The current QR code stops working immediately.</string>
+    <string name="revoke_session">Revoke session</string>
+    <string name="revoke_title">End this session?</string>
+    <string name="revoke_body">The server revokes the broadcaster key and viewer link. Connected viewers are disconnected.</string>
+    <string name="cancel">Cancel</string>
+    <string name="confirm">Confirm</string>
+    <string name="close">Close</string>
+    <string name="pause_video">Pause video</string>
+    <string name="resume_video">Resume video</string>
+    <string name="mute_microphone">Mute microphone</string>
+    <string name="unmute_microphone">Unmute microphone</string>
+    <string name="photo_saved">Photo saved to Pictures/CamLink</string>
+    <string name="capture_failed">Photo capture failed</string>
+    <string name="stream_error">Broadcast error</string>
+    <string name="server_unreachable">Server unreachable</string>
+
+    <!-- Camera controls -->
+    <string name="camera">Camera</string>
+    <string name="lens">Lens</string>
+    <string name="resolution">Resolution</string>
+    <string name="frame_rate">Frame rate</string>
+    <string name="bitrate">Bitrate</string>
+    <string name="focus">Focus</string>
+    <string name="white_balance">White balance</string>
+    <string name="exposure">Exposure</string>
+    <string name="color">Color</string>
+    <string name="torch">Torch</string>
+    <string name="grid">Grid</string>
+    <string name="safe_area">Safe area</string>
+    <string name="level">Level</string>
+    <string name="camera_controls">Camera controls</string>
+    <string name="overlays">Overlays</string>
+    <string name="no_flash">This lens has no flash unit</string>
+    <string name="unsupported_lens_control">The selected lens does not report this control</string>
+    <string name="tap_to_focus">Tap the viewfinder to focus and meter</string>
+    <string name="standard_sdr">Standard · Rec.709 SDR</string>
+    <string name="log_unavailable_title">Log capture unavailable</string>
+    <string name="log_unavailable_body">Android Camera2 does not expose a native log curve to third-party apps. CamLink will not simulate LOG. Use a flat picture profile on the camera hardware if your device vendor provides one.</string>
+    <string name="hdr_availability_note">HDR profiles are queried from Camera2. The WebRTC pipeline is 8-bit SDR, so reported HLG/HDR profiles are shown as informational and are not encoded into the broadcast.</string>
+
+    <!-- Connections -->
+    <string name="session">Session</string>
+    <string name="viewer_link">Viewer link</string>
+    <string name="qr_code">QR code</string>
+    <string name="expires">Expires</string>
+    <string name="max_viewers">Max viewers</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="latency">RTT</string>
+    <string name="dropped_frames">Dropped</string>
+    <string name="server">Server</string>
+    <string name="health">Health</string>
+    <string name="online">Online</string>
+    <string name="outputs">Outputs</string>
+    <string name="hdmi">HDMI</string>
+    <string name="ndi">NDI</string>
+    <string name="hdmi_connected">External display connected</string>
+    <string name="hdmi_no_display">No external display detected</string>
+    <string name="hdmi_hardware_note">Connect a USB-C → HDMI adapter or use a device with a Presentation display. The clean feed is rendered from the local WebRTC track.</string>
+    <string name="waiting_for_video">Waiting for live video</string>
+    <string name="ndi_not_installed">NDI SDK not installed</string>
+    <string name="ndi_disabled_note">This build was compiled without the official NDI SDK. No synthetic NDI source is created.</string>
+    <string name="available">Available</string>
+    <string name="not_available">Unavailable</string>
+    <string name="events">Events</string>
+    <string name="no_events">No events yet</string>
+    <string name="saved_session">Saved session</string>
+    <string name="resume_session">Resume saved session</string>
+    <string name="open_camera">Open camera</string>
+    <string name="end_session">End session</string>
+
+    <!-- Presets -->
+    <string name="presets">Presets</string>
+    <string name="built_in_presets">Built-in</string>
+    <string name="my_presets">Saved</string>
+    <string name="apply">Apply</string>
+    <string name="delete">Delete</string>
+    <string name="save_current">Save current</string>
+    <string name="preset_name">Preset name</string>
+    <string name="preset_saved">Preset saved</string>
+    <string name="preset_deleted">Preset deleted</string>
+    <string name="preset_applied">Preset applied</string>
+    <string name="no_custom_presets">No saved presets yet. Configure the camera, then save the current setup.</string>
+
+    <!-- Gallery -->
+    <string name="gallery">Gallery</string>
+    <string name="no_photos">No photos yet</string>
+    <string name="no_photos_body">Stills captured during a broadcast are saved to Pictures/CamLink.</string>
+    <string name="photo_access_needed">Photo access is needed to list recent stills</string>
+    <string name="refresh">Refresh</string>
+    <string name="delete_photo">Delete photo</string>
+    <string name="photo_deleted">Photo deleted</string>
+
+    <!-- Settings -->
+    <string name="settings">Settings</string>
+    <string name="connection">Connection</string>
+    <string name="host_url">Server base URL</string>
+    <string name="host_url_hint">http://192.168.1.20:3000</string>
+    <string name="host_url_note">Use the origin of the CamLink server. HTTP is allowed for LAN development; use HTTPS for anything beyond your local network.</string>
+    <string name="display_name">Display name</string>
+    <string name="default_visibility">Default visibility</string>
+    <string name="password">Password</string>
+    <string name="password_hint">At least 6 characters</string>
+    <string name="visibility_public_note">Anyone with the viewer link can join.</string>
+    <string name="visibility_private_note">Viewers must also enter the session password.</string>
+    <string name="test_connection">Test connection</string>
+    <string name="save">Save</string>
+    <string name="saved">Saved</string>
+    <string name="video">Video</string>
+    <string name="audio">Audio</string>
+    <string name="echo_cancellation">Hardware echo cancellation</string>
+    <string name="noise_suppression">Hardware noise suppression</string>
+    <string name="audio_note">Audio hardware processing is applied when the next broadcast starts.</string>
+    <string name="prefer_front_camera">Prefer front camera</string>
+    <string name="overlay_defaults">Overlay defaults</string>
+    <string name="hdmi_output">HDMI clean output</string>
+    <string name="ndi_output">NDI output</string>
+    <string name="ndi_enable_note">Requires a build compiled with the official NDI SDK. The viewer-facing app never pretends an NDI source exists.</string>
+    <string name="color_and_log">Color, HDR &amp; LOG</string>
+    <string name="about">About</string>
+    <string name="version">Version</string>
+    <string name="protocol_version">Protocol version</string>
+    <string name="webrtc_version">WebRTC SDK</string>
+    <string name="native_build_note">This Android module is written at source level and was not compiled in the current development environment.</string>
+    <string name="permissions">Permissions</string>
+    <string name="camera_permission">Camera</string>
+    <string name="microphone_permission">Microphone</string>
+    <string name="notification_permission">Notifications</string>
+    <string name="gallery_permission">Photos</string>
+    <string name="unknown">Unknown</string>
+    <string name="not_reported">Not reported</string>
+    <string name="none">None</string>
+    <string name="done">Done</string>
+    <string name="retry">Retry</string>
+    <string name="error_generic">Something went wrong</string>
+    <string name="loading">Loading…</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Broadcast</string>
+    <string name="notification_channel_description">Ongoing camera and microphone broadcast status</string>
+    <string name="notification_title">CamLink camera</string>
+    <string name="notification_starting">Starting broadcast…</string>
+    <string name="notification_live">Live · %1$s · %2$d viewer(s)</string>
+    <string name="notification_paused">Paused · %1$s</string>
+    <string name="notification_reconnecting">Reconnecting to server…</string>
+    <string name="notification_error">Broadcast ended with an error</string>
+    <string name="notification_action_stop">Stop</string>
+    <string name="notification_action_pause">Pause</string>
+    <string name="notification_action_resume">Resume</string>
+    <string name="notification_action_open">Open</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- The broadcaster key is encrypted with a device-bound Android Keystore
+         key, so it cannot be restored on another device. Exclude it anyway. -->
+    <exclude domain="sharedpref" path="camlink_session.xml" />
+</full-backup-content>

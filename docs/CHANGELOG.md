@@ -1,0 +1,60 @@
+# Changelog
+
+All notable app changes are recorded here. Android versions use semantic
+`versionName` plus a monotonically increasing `versionCode`.
+
+## 0.5.0 — 2026-12-04
+
+- Restored the **Outputs** section in Settings.
+- Restored the NDI toggle and status; it remains unavailable unless built with
+  the official NDI SDK.
+- Restored clean HDMI and rewired it to the direct camera frames instead of the
+  removed WebRTC broadcast track. The Presentation now renders JPEG frames on
+  the external display.
+- HDMI has its own camera activation, so it can keep the camera running when
+  the phone UI is not the active surface.
+
+## 0.4.0 — 2026-12-04
+
+- Bottom capture row now has exactly three controls on each side of the shutter.
+- Removed the frosted panel from both zoom rulers; they are now transparent
+  ruler markings over the preview.
+- Portrait zoom remains the horizontal ruler at the bottom.
+- Landscape zoom is now the vertical ruler on the right edge.
+- Short persistent link remains `http://<phone-ip>:8080/c/<8-char-code>`.
+
+## 0.3.0 — 2026-12-04
+
+- Moved the torch, camera-switch, grid and level tools into the bottom camera
+  capture section.
+- Reworked zoom into a single Blackmagic-style horizontal ruler in both portrait
+  and landscape, with a blue needle, labelled stops and the current ratio above
+  the scale.
+- Moved resolution/focus/WB/EV status into the top HUD.
+- Shortened the direct camera link to `http://<phone-ip>:8080/c/<8-char-code>`.
+- The link code is now stored on the phone and persists across app restarts. It
+  remains stable while the phone keeps the same IP and port 8080.
+- Added a unit test for the short path.
+
+## 0.2.0 — 2026-12-04
+
+- Redesigned zoom as a Blackmagic-style logarithmic ruler:
+  - horizontal ruler at the bottom in portrait;
+  - vertical ruler on the right in landscape;
+  - labelled stops, current-ratio pill, tap/drag control, pinch-to-zoom.
+- Centered the shutter and replaced the left gallery button with the camera
+  controls button.
+- Replaced the large orange Link button with a compact glass link icon.
+- Removed the duplicate Link destination from the bottom navigation.
+- Added long-press video recording to `Movies/CamLink`; tap still captures a
+  photo. The shutter shows a red recording state and the HUD shows `REC`.
+- Added frosted translucent HUD/tool/zoom surfaces.
+- Landscape now uses a right-hand navigation rail and hides system status and
+  navigation bars for a full-screen viewfinder.
+- Removed the server/WebRTC broadcast UI from the Android app. The phone-hosted
+  direct MJPEG link is the only camera-link workflow.
+
+## 0.1.0 — 2026-12-03
+
+- Initial debug Android build with CameraX preview, still capture, direct
+  MJPEG link and the original server/WebRTC implementation.

@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": false,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": [
+    "shared/**/*.ts",
+    "apps/server/src/**/*.ts",
+    "apps/studio/src/**/*.ts",
+    "apps/studio/src/**/*.tsx",
+    "apps/receiver/src/**/*.ts",
+    "apps/receiver/src/**/*.tsx",
+    "tests/**/*.ts",
+    "scripts/**/*.mjs"
+  ]
+}

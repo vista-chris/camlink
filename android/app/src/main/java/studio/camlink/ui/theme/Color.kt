@@ -1,0 +1,25 @@
+package studio.camlink.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+val Ink = Color(0xFF0B0D10)
+val Panel = Color(0xFF12161C)
+val PanelElevated = Color(0xFF171D25)
+val PanelSunken = Color(0xFF0E1116)
+val Stroke = Color(0xFF27303B)
+val StrokeSoft = Color(0xFF1C242E)
+val TextPrimary = Color(0xFFF3F5F8)
+val TextSecondary = Color(0xFF98A4B3)
+val TextTertiary = Color(0xFF66717F)
+val Accent = Color(0xFFF5B85C)
+val AccentDim = Color(0x33F5B85C)
+val LiveRed = Color(0xFFFF4D57)
+val LiveDim = Color(0x26FF4D57)
+val Success = Color(0xFF4ADE80)
+val SuccessDim = Color(0x264ADE80)
+val Info = Color(0xFF6CB6FF)
+val InfoDim = Color(0x266CB6FF)
+val Warning = Color(0xFFFBBF24)
+val ViewfinderBlack = Color(0xFF050607)
+val ScrimTop = Color(0xCC050607)
+val ScrimBottom = Color(0xE6050607)

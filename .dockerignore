@@ -1,0 +1,11 @@
+node_modules
+.cache
+dist
+screenshots
+data
+android
+ios
+native
+.git
+.env
+*.sqlite

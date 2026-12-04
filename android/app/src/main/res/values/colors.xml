@@ -1,0 +1,8 @@
+<resources>
+    <color name="ink">#FF0B0D10</color>
+    <color name="panel">#FF12161C</color>
+    <color name="accent">#FFF5B85C</color>
+    <color name="live">#FFFF4D57</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+</resources>

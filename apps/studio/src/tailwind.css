@@ -1,0 +1,55 @@
+@import "tailwindcss";
+@import "./styles.css";
+@source "./**/*.{ts,tsx}";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #050607;
+  --foreground: #f7f7f5;
+  --card: #0d1013;
+  --card-foreground: #f7f7f5;
+  --popover: #0d1013;
+  --popover-foreground: #f7f7f5;
+  --primary: #ff7a1a;
+  --primary-foreground: #0b0806;
+  --secondary: #1b1f24;
+  --secondary-foreground: #e7e9ec;
+  --muted: #14181d;
+  --muted-foreground: #8b939e;
+  --accent: #23282f;
+  --accent-foreground: #ffffff;
+  --destructive: #ef4444;
+  --border: #2a3038;
+  --input: #2a3038;
+  --ring: #ff7a1a;
+  --radius: 0.45rem;
+  --font-sans: Inter, "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SFMono-Regular", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 3px);
+  --radius-md: calc(var(--radius) - 1px);
+  --radius-lg: var(--radius);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}

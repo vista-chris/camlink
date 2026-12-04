@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  CamLink talks to a user-hosted server that is commonly reached over plain
+  HTTP on a LAN during production. Cleartext is enabled for that workflow; use
+  HTTPS when the server is reachable beyond the local network.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,23 @@
+// Optional NDI SDK settings for ios/project.yml.
+//
+// 1. Install the official NDI SDK for iOS (https://ndi.video/for-developers/).
+// 2. Put the SDK at native/ndi/sdk/ with:
+//      native/ndi/sdk/include/Processing.NDI.Lib.h
+//      native/ndi/sdk/lib/ios/libndi_ios.a
+// 3. Add this file to the CamLink target's configFiles in project.yml:
+//      configFiles:
+//        Debug: Config/NDI.xcconfig
+//        Release: Config/NDI.xcconfig
+//    or copy the settings below into project.yml target settings.
+// 4. Regenerate: xcodegen generate
+//
+// The NDI SDK, runtime and license are NOT included in this repository.
+
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) NDI_SDK_ENABLED=1
+HEADER_SEARCH_PATHS = $(inherited) "$(SRCROOT)/../native/ndi/sdk/include"
+LIBRARY_SEARCH_PATHS = $(inherited) "$(SRCROOT)/../native/ndi/sdk/lib/ios"
+OTHER_LDFLAGS = $(inherited) -lndi_ios -lc++
+
+// NDI discovery/mDNS may require Apple's multicast networking entitlement on
+// iOS. Request com.apple.developer.networking.multicast for your provisioning
+// profile if receivers cannot discover the sender.
