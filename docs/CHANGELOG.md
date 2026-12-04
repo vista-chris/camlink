@@ -3,6 +3,19 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 0.8.0 — 2026-12-04
+
+- Centered all six capture controls in two explicit groups of three around the
+  shutter.
+- Landscape vertical zoom now starts below the HUD and extends to the bottom of
+  the viewfinder, using the free right-edge space.
+- HUD values are stacked below their labels.
+- LENS and FPS open pickers/rulers.
+- Removed battery percentage from the HUD.
+- Direct output follows the selected resolution/FPS and uses higher-quality
+  JPEG encoding.
+- Added the app-icon splash screen.
+
 ## 0.7.0 — 2026-12-04
 
 - HUD metrics now show each value below its label.

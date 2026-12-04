@@ -371,10 +371,11 @@ fun CameraScreen(
         }
 
         if (landscape && manualControl == null && !tablet && state.capabilities.maxZoom > state.capabilities.minZoom + 0.01f) {
+            val landscapeZoomHeight = maxOf(190.dp, maxHeight - 100.dp)
             Column(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp),
+                    .align(Alignment.TopEnd)
+                    .padding(top = 92.dp, end = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -508,15 +509,15 @@ fun CameraScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            val toolSize = if (compact) 32.dp else 36.dp
-            val toolGap = if (compact) 4.dp else 6.dp
+            val toolSize = if (landscape) 38.dp else 34.dp
+            val toolGap = if (landscape) 8.dp else 5.dp
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(toolGap, Alignment.Start),
+                    horizontalArrangement = Arrangement.spacedBy(toolGap, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconCircleButton(
@@ -540,6 +541,8 @@ fun CameraScreen(
                         size = toolSize,
                     )
                 }
+
+                Spacer(Modifier.width(if (landscape) 12.dp else 8.dp))
 
                 ShutterButton(
                     enabled = !state.photoInProgress && permissions.cameraGranted,
@@ -566,9 +569,10 @@ fun CameraScreen(
                     onStopRecording = viewModel::stopRecording,
                 )
 
+                Spacer(Modifier.width(if (landscape) 12.dp else 8.dp))
+
                 Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(toolGap, Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(toolGap, Alignment.Start),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconCircleButton(
