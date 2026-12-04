@@ -14,7 +14,7 @@ import java.io.ByteArrayOutputStream
  */
 class MjpegFrameProducer(
     targetFps: Int = 15,
-    private val jpegQuality: Int = 86,
+    private val jpegQuality: Int = 95,
 ) : CameraFrameConsumer {
     @Volatile
     var latestJpeg: ByteArray? = null
@@ -34,7 +34,7 @@ class MjpegFrameProducer(
                 source
             } else {
                 val matrix = Matrix().apply { postRotate(rotationDegrees.toFloat()) }
-                Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+                Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, rotationDegrees % 90 == 0)
                     .also { rotated = it }
             }
             val bytes = ByteArrayOutputStream(64 * 1024)

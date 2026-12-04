@@ -39,7 +39,7 @@ class DirectModeController(
         val targetWidth = cameraState.resolution.width
         val targetHeight = cameraState.resolution.height
         val targetFps = cameraState.fps.coerceIn(1, 60)
-        val frameProducer = MjpegFrameProducer(targetFps = targetFps, jpegQuality = 86)
+        val frameProducer = MjpegFrameProducer(targetFps = targetFps, jpegQuality = 95)
         val nextServer = DirectStreamServer(
             port = PORT,
             token = token,

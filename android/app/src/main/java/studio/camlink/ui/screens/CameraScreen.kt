@@ -186,7 +186,7 @@ fun CameraScreen(
                 factory = { ctx ->
                     PreviewView(ctx).apply {
                         implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-                        scaleType = PreviewView.ScaleType.FILL_CENTER
+                        scaleType = PreviewView.ScaleType.FIT_CENTER
                         setBackgroundColor(android.graphics.Color.BLACK)
                         previewHolder[0] = this
                     }
@@ -211,24 +211,27 @@ fun CameraScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Gesture layer: tap to focus/meter, pinch to zoom.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures { offset ->
-                        focusPoint = offset
-                        previewHolder[0]?.meteringPointFactory?.let { factory ->
-                            viewModel.focusAt(factory, offset.x, offset.y)
+        if (permissions.cameraGranted) {
+                // Gesture layer: tap to focus/meter, pinch to zoom.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures { offset ->
+                            focusPoint = offset
+                            previewHolder[0]?.meteringPointFactory?.let { factory ->
+                                viewModel.focusAt(factory, offset.x, offset.y)
+                            }
                         }
                     }
-                }
-                .pointerInput(Unit) {
-                    detectTransformGestures { _, _, zoom, _ ->
-                        if (zoom != 1f) viewModel.zoomBy(zoom)
-                    }
-                },
-        )
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, _, zoom, _ ->
+                            if (zoom != 1f) viewModel.zoomBy(zoom)
+                        }
+                    },
+            )
+
+        }
 
         // Top scrim and status bar.
         Column(

@@ -3,6 +3,16 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 0.9.0 — 2026-12-04
+
+- Fixed the unclickable **Allow camera & microphone** button: the full-screen
+  focus/pinch gesture layer is no longer mounted over the permission gate.
+- Preview now uses `FIT_CENTER` to show the full camera frame instead of the
+  cropped `FILL_CENTER` view.
+- Direct MJPEG JPEG quality raised to 95 and rotation no longer uses filtered
+  resampling, reducing soft/ringing edges.
+- Direct output continues to use the selected camera resolution and FPS.
+
 ## 0.8.0 — 2026-12-04
 
 - Centered all six capture controls in two explicit groups of three around the
