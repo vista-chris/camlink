@@ -3,15 +3,15 @@
 A signed debug APK is built at:
 
 ```text
-dist/CamLink-1.0.0-debug.apk
+dist/CamLink-1.1.0-debug.apk
 ```
 
 - Package: `studio.camlink.debug`
-- Version: `1.0.0-debug`
-- Version code: `10`
+- Version: `1.1.0-debug`
+- Version code: `11`
 - Minimum Android: 8.0 (API 26)
 - Target: Android 15 (API 35)
-- SHA-256: `d54e78904fa2cce8f95decce3b05f46679ccf79c526d1ae08a1818d543486763`
+- SHA-256: `80ea5afc4a1089fba60d0198319c16f149bac8f9a5945b08cf8c2304aa4e432f`
 
 The APK is debug-signed. It is for sideloading/testing, not Play Store
 distribution and not production signing.
@@ -26,7 +26,7 @@ distribution and not production signing.
 
 ```bash
 adb devices
-adb install -r dist/CamLink-1.0.0-debug.apk
+adb install -r dist/CamLink-1.1.0-debug.apk
 ```
 
 If `adb` is not on your PATH, use the SDK copy, for example
@@ -34,7 +34,7 @@ If `adb` is not on your PATH, use the SDK copy, for example
 
 ### Option B — copy the file to the phone
 
-1. Transfer `dist/CamLink-1.0.0-debug.apk` to the phone (USB file transfer,
+1. Transfer `dist/CamLink-1.1.0-debug.apk` to the phone (USB file transfer,
    Nearby Share, Google Drive, etc.).
 2. Tap the APK in Files/Downloads.
 3. Allow **Install unknown apps** for the file manager/browser when prompted.
@@ -60,8 +60,7 @@ link itself; there is no `npm start`, signaling server, domain or cloud account.
    alive when the screen is off; use **Stop** in the app or notification to end
    it.
 
-Direct mode uses MJPEG at the resolution and frame rate selected in **Settings → Video**. The default is 1080p/30; higher modes need more CPU and Wi-Fi bandwidth. It works with OBS Browser Source and does not
-need a plugin. It is **video-only**; the broadcast/session UI has been removed.
+Direct mode uses phone-hosted **WebRTC** at the resolution and frame rate selected in **Settings → Video**. The phone serves an OBS Browser Source page and answers the browser's SDP offer directly; media never leaves the LAN. OBS receives H.264/VP8 video plus Opus microphone audio when microphone permission is granted. No plugin or PC server is required.
 
 The server uses port **8080**. The 8-character code is stored on the phone and persists across CamLink restarts, so the OBS URL stays stable while the phone keeps the same IP and port.
 
@@ -98,7 +97,7 @@ The repository includes `android/gradlew` and
 
 - Debug builds use the Android debug keystore. Installing a build signed with a
   different key later requires uninstalling the current app first.
-- Direct mode is video-only and MJPEG. The old WebRTC server/broadcast UI is
+- Direct mode uses phone-hosted WebRTC; the old server/broadcast UI is
   removed from the Android app.
 - NDI and clean HDMI are native optional paths. NDI requires the licensed
   official SDK and is disabled in this build. HDMI requires a USB-C/HDMI

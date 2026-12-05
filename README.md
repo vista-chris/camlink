@@ -29,8 +29,8 @@ WebRTC session.
 | Photo capture during live streaming, saved to device storage | ✅ verified |
 | Pause/resume, diagnostics, TURN credential minting | ✅ working |
 | Docker LAN deployment (no domain required) | ✅ provided |
-| Android Kotlin app (CameraX, phone-hosted MJPEG OBS link, photo + long-press video, HDMI, NDI adapter) | 🟢 debug APK compiled; on-device testing pending |
-| Direct phone-hosted link (MJPEG OBS URL, no PC server) | 🟢 Android direct mode compiled; device test pending |
+| Android Kotlin app (CameraX, phone-hosted WebRTC OBS link, photo + long-press video, HDMI, NDI adapter) | 🟢 debug APK compiled; on-device testing pending |
+| Direct phone-hosted link (WebRTC OBS Browser Source, no PC server) | 🟢 Android direct mode compiled; device test pending |
 | iOS SwiftUI app (AVFoundation + WebRTC, external display, NDI adapter) | 🟡 native source provided; not compiled on this Linux host |
 | Official NDI output | 🟡 adapter source only; requires licensed NDI SDK |
 | Native LOG capture | ⚠️ only where genuinely exposed; never faked |
@@ -75,15 +75,15 @@ certificate or cloud service is required.**
 ### Install the Android app
 
 A signed debug APK is built at
-[`dist/CamLink-1.0.0-debug.apk`](dist/CamLink-1.0.0-debug.apk):
+[`dist/CamLink-1.1.0-debug.apk`](dist/CamLink-1.1.0-debug.apk):
 
 ```bash
-adb install -r dist/CamLink-1.0.0-debug.apk
+adb install -r dist/CamLink-1.1.0-debug.apk
 ```
 
 Or copy the APK to the phone and tap it. Open **CamLink → Link → Start camera
 link** and paste the generated `http://<phone-ip>:8080/?k=…` URL into an OBS
-Browser Source. The phone hosts the camera page and MJPEG stream directly; no
+Browser Source. The phone hosts the camera page and WebRTC media directly; no
 `npm start`, PC signaling server, or broadcast UI is involved. See
 [the Android install guide](docs/ANDROID_INSTALL.md) for USB debugging and
 first-run steps.
@@ -272,14 +272,14 @@ Last verified on this checkout:
 - Production build: pass
 - Chromium E2E: pass (1280×720 camera source, live receiver)
 - Android debug APK: **compiled successfully** with JDK 17 / Android SDK 35.
-  Direct HTTP/MJPEG server unit tests: 4/4 pass. Physical-device validation is
+  Direct HTTP/WebRTC signaling tests: 4/4 pass. Physical-device validation is
   still required before release.
 - iOS/NDI/HDMI: **not compiled here** (no macOS/Xcode, licensed NDI SDK or HDMI
   hardware on this Linux host). Device validation remains mandatory.
 
 ## Native apps
 
-Current Android version: **1.0.0** (versionCode 10). See [CHANGELOG](docs/CHANGELOG.md).
+Current Android version: **1.1.0** (versionCode 11). See [CHANGELOG](docs/CHANGELOG.md).
 
 - [Android README](android/README.md)
 - [Android install guide](docs/ANDROID_INSTALL.md)

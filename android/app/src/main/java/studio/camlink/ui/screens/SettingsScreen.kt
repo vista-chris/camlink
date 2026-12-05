@@ -74,7 +74,7 @@ fun SettingsScreen(container: AppContainer) {
                     StudioCard {
                         SectionHeader(
                             title = "Video",
-                            subtitle = "Camera defaults; direct mode sends 720p/15 MJPEG",
+                            subtitle = "Camera defaults; direct mode follows this resolution and frame rate",
                         )
                         Spacer(Modifier.height(10.dp))
                         Text("Resolution", style = MaterialTheme.typography.labelMedium, color = TextTertiary)
@@ -242,7 +242,7 @@ fun SettingsScreen(container: AppContainer) {
                         Spacer(Modifier.height(8.dp))
                         LabeledValue("Version", BuildConfig.VERSION_NAME)
                         Spacer(Modifier.height(6.dp))
-                        LabeledValue("Camera transport", "MJPEG over local Wi-Fi")
+                        LabeledValue("Camera transport", "WebRTC over local Wi-Fi")
                         Spacer(Modifier.height(6.dp))
                         LabeledValue("Computer server", "Not required")
                         Spacer(Modifier.height(6.dp))

@@ -29,6 +29,7 @@ class DirectStreamServer(
     private val frameProvider: () -> ByteArray?,
     private val onViewerCount: (Int) -> Unit,
     private val onFrameWritten: () -> Unit,
+    private val webRtcOfferHandler: ((String) -> String?)? = null,
 ) {
     private val requestedPort = port
     private val running = AtomicBoolean(false)
@@ -84,17 +85,34 @@ class DirectStreamServer(
 
     private fun handle(client: Socket) {
         try {
-            client.soTimeout = 10_000
+            client.soTimeout = 30_000
             val input = BufferedReader(InputStreamReader(client.getInputStream(), StandardCharsets.US_ASCII))
             val requestLine = input.readLine() ?: return
+            val parts = requestLine.split(' ')
+            if (parts.size < 2 || (parts[0] != "GET" && parts[0] != "POST")) {
+                writeTextResponse(client, 405, "Method Not Allowed", "Only GET and POST are supported.")
+                return
+            }
+            val method = parts[0]
+            var contentLength = 0
             while (true) {
                 val line = input.readLine() ?: break
                 if (line.isEmpty()) break
+                if (line.startsWith("Content-Length:", ignoreCase = true)) {
+                    contentLength = line.substringAfter(':').trim().toIntOrNull() ?: 0
+                }
             }
-            val parts = requestLine.split(' ')
-            if (parts.size < 2 || parts[0] != "GET") {
-                writeTextResponse(client, 405, "Method Not Allowed", "Only GET is supported.")
-                return
+            val body = if (method == "POST" && contentLength > 0) {
+                val chars = CharArray(contentLength)
+                var read = 0
+                while (read < contentLength) {
+                    val count = input.read(chars, read, contentLength - read)
+                    if (count < 0) break
+                    read += count
+                }
+                String(chars, 0, read)
+            } else {
+                ""
             }
             val rawPath = parts[1].substringBefore('#')
             val path = rawPath.substringBefore('?')
@@ -108,6 +126,21 @@ class DirectStreamServer(
                 return
             }
             when {
+                method == "POST" && path == "/api/webrtc/offer" -> {
+                    val sdp = runCatching {
+                        org.json.JSONObject(body).optString("sdp")
+                    }.getOrNull()
+                    val answer = sdp?.takeIf { it.isNotBlank() }?.let { webRtcOfferHandler?.invoke(it) }
+                    if (answer.isNullOrBlank()) {
+                        writeTextResponse(client, 503, "WebRTC unavailable", "The camera peer could not answer.", "text/plain; charset=utf-8")
+                    } else {
+                        val json = org.json.JSONObject()
+                            .put("type", "answer")
+                            .put("sdp", answer)
+                            .toString()
+                        writeTextResponse(client, 200, null, json, "application/json")
+                    }
+                }
                 path == "/" || path == "/index.html" || path == "/c/$token" ->
                     writeTextResponse(client, 200, null, receiverPage())
                 path == "/health" -> writeTextResponse(
@@ -122,7 +155,13 @@ class DirectStreamServer(
                     if (frame == null) writeTextResponse(client, 503, "No frame", "Camera is starting.")
                     else writeJpeg(client, frame)
                 }
-                path == "/video" -> streamMjpeg(client)
+                path == "/video" -> {
+                    if (frameProvider() == null) {
+                        writeTextResponse(client, 503, "WebRTC only", "This direct link uses WebRTC. Open the /c/ page.")
+                    } else {
+                        streamMjpeg(client)
+                    }
+                }
                 else -> writeTextResponse(client, 404, "Not found", "Use /c/<code> for the OBS page or /video for MJPEG.")
             }
         } catch (error: Throwable) {
@@ -232,15 +271,85 @@ class DirectStreamServer(
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CamLink Direct</title>
 <style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:14px system-ui}
 #camera{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
+#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 12px;border-radius:8px;background:#000a;color:#ccc}
 </style>
 </head>
 <body>
-<img id="camera" src="/video?k=$token" alt="CamLink camera">
+<video id="camera" autoplay playsinline></video>
+<div id="status">Connecting to CamLink…</div>
 <script>
-const img=document.getElementById('camera');
-img.addEventListener('error',()=>{setTimeout(()=>{img.src='/video?k=$token&t='+Date.now()},1000)});
+const token = '$token';
+const video = document.getElementById('camera');
+const status = document.getElementById('status');
+let pc = null;
+let retry = 0;
+
+function waitForIce(peer) {
+  if (peer.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise(resolve => {
+    const done = () => {
+      if (peer.iceGatheringState === 'complete') {
+        peer.removeEventListener('icegatheringstatechange', done);
+        resolve();
+      }
+    };
+    peer.addEventListener('icegatheringstatechange', done);
+    setTimeout(resolve, 2500);
+  });
+}
+
+async function connect() {
+  status.textContent = 'Connecting to CamLink…';
+  pc = new RTCPeerConnection({ iceServers: [] });
+  pc.addTransceiver('video', { direction: 'recvonly' });
+  pc.addTransceiver('audio', { direction: 'recvonly' });
+  pc.ontrack = event => {
+    if (event.streams && event.streams[0]) {
+      video.srcObject = event.streams[0];
+    } else {
+      if (!video.srcObject) video.srcObject = new MediaStream();
+      video.srcObject.addTrack(event.track);
+    }
+    video.play().catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected') {
+      retry = 0;
+      status.style.display = 'none';
+    } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+      status.style.display = 'block';
+      status.textContent = 'Reconnecting…';
+      scheduleRetry();
+    }
+  };
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await waitForIce(pc);
+  const response = await fetch('/api/webrtc/offer?k=' + encodeURIComponent(token), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ type: 'offer', sdp: pc.localDescription.sdp }),
+  });
+  if (!response.ok) throw new Error('WebRTC offer rejected (' + response.status + ')');
+  const answer = await response.json();
+  await pc.setRemoteDescription(answer);
+}
+
+function scheduleRetry() {
+  retry = Math.min(retry + 1, 5);
+  setTimeout(() => connect().catch(showError), 1500 * retry);
+}
+
+function showError(error) {
+  console.error(error);
+  status.style.display = 'block';
+  status.textContent = 'Camera unavailable — retrying…';
+  scheduleRetry();
+}
+
+connect().catch(showError);
 </script>
 </body>
 </html>"""

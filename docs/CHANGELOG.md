@@ -3,6 +3,16 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.1.0 — 2026-12-05
+
+- Replaced the direct MJPEG transport with **phone-hosted WebRTC**.
+- OBS Browser Source now receives H.264/VP8 video and Opus microphone audio
+  peer-to-peer over the LAN; the phone answers the browser SDP offer over HTTP.
+- WebRTC video bitrate is tuned to 10 Mbps for the selected resolution.
+- Audio is enabled only when microphone permission is granted.
+- Direct HTTP requests now allow 30 seconds for ICE gathering.
+- The direct page is a WebRTC `<video>` receiver instead of an MJPEG `<img>`.
+
 ## 1.0.0 — 2026-12-05
 
 - Preview now uses CameraX `PERFORMANCE` (SurfaceView) and `FILL_CENTER`.

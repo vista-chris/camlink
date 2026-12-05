@@ -92,7 +92,7 @@ fun DirectModeCard(
             if (state.running) {
                 "Paste this stable URL into OBS once. The code survives restarts, so the Browser Source keeps working when the phone IP and port stay the same. No npm, domain or PC server is involved."
             } else {
-                "Start the camera server on your phone, then paste the generated link into OBS. This is the same MJPEG approach used by IP Webcam/DroidCam-style apps."
+                "Start the camera server on your phone, then paste the generated link into an OBS Browser Source. The phone negotiates WebRTC directly with OBS for H.264/VP8 video and Opus audio."
             },
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary,
@@ -152,7 +152,7 @@ fun DirectModeCard(
                     Text("Scan to preview", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        "${state.resolution} · ${state.fps} fps · MJPEG",
+                        "${state.resolution} · ${state.fps} fps · ${state.transport}",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextPrimary,
                         fontFamily = FontFamily.Monospace,
@@ -165,7 +165,8 @@ fun DirectModeCard(
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        "Video-only direct stream. No computer server or WebRTC setup.",
+                        if (state.audio) "WebRTC video + microphone audio. No computer server or cloud."
+                        else "WebRTC video. Grant microphone permission to include audio.",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextTertiary,
                     )
