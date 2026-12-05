@@ -3,6 +3,15 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.1.3 — 2026-12-05
+
+- OBS WebRTC page now prefers VP8, avoiding connected-but-black H.264/CEF
+  decoding failures.
+- Added on-page diagnostics for connection state, decoded video dimensions and
+  frame readiness.
+- The page now falls back to MJPEG when WebRTC is connected but no video frames
+  are decoded within five seconds, not only when the peer fails.
+
 ## 1.1.2 — 2026-12-05
 
 - Restored the CameraX ImageAnalysis stream unconditionally. The 1.0 lazy
