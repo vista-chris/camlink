@@ -87,6 +87,7 @@ class DirectModeController(
                         null
                     }
                     peer = next
+                    if (next != null) _state.update { it.copy(viewers = 1) }
                     next?.answer(offer)
                 }
             },

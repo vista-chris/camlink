@@ -3,6 +3,12 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.1.1 — 2026-12-05
+
+- Direct-mode viewer count now reflects a negotiated WebRTC connection.
+- WebRTC peer is recreated for each browser offer, so reloading or reconnecting
+  the OBS Browser Source no longer reuses a stale peer connection.
+
 ## 1.1.0 — 2026-12-05
 
 - Replaced the direct MJPEG transport with **phone-hosted WebRTC**.

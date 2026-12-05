@@ -3,15 +3,15 @@
 A signed debug APK is built at:
 
 ```text
-dist/CamLink-1.1.0-debug.apk
+dist/CamLink-1.1.1-debug.apk
 ```
 
 - Package: `studio.camlink.debug`
-- Version: `1.1.0-debug`
-- Version code: `11`
+- Version: `1.1.1-debug`
+- Version code: `12`
 - Minimum Android: 8.0 (API 26)
 - Target: Android 15 (API 35)
-- SHA-256: `80ea5afc4a1089fba60d0198319c16f149bac8f9a5945b08cf8c2304aa4e432f`
+- SHA-256: `c459a5e5d2a9e095a2f3d303038a2c3c689e05b2dcd25fc7619f0519cd76a612`
 
 The APK is debug-signed. It is for sideloading/testing, not Play Store
 distribution and not production signing.
@@ -26,7 +26,7 @@ distribution and not production signing.
 
 ```bash
 adb devices
-adb install -r dist/CamLink-1.1.0-debug.apk
+adb install -r dist/CamLink-1.1.1-debug.apk
 ```
 
 If `adb` is not on your PATH, use the SDK copy, for example
@@ -34,7 +34,7 @@ If `adb` is not on your PATH, use the SDK copy, for example
 
 ### Option B — copy the file to the phone
 
-1. Transfer `dist/CamLink-1.1.0-debug.apk` to the phone (USB file transfer,
+1. Transfer `dist/CamLink-1.1.1-debug.apk` to the phone (USB file transfer,
    Nearby Share, Google Drive, etc.).
 2. Tap the APK in Files/Downloads.
 3. Allow **Install unknown apps** for the file manager/browser when prompted.
