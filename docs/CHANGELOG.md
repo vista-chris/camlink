@@ -3,6 +3,16 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.2.0 — 2026-12-05
+
+- Reverted the Direct transport to the proven 0.9 MJPEG path. WebRTC is no
+  longer in the live OBS path.
+- Retained the newer preview pipeline: PERFORMANCE SurfaceView, full-screen
+  fill, lazy VideoCapture, and Direct-mode Preview + ImageAnalysis binding.
+- Removed the competing JPEG/WebRTC consumers from the analysis thread; MJPEG is
+  now the only consumer in Direct mode.
+- Direct output is video-only again; no audio.
+
 ## 1.1.6 — 2026-12-05
 
 - Removed the MJPEG fallback producer from the live Direct-mode analysis

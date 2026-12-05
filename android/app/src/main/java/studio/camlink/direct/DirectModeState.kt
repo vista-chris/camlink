@@ -8,7 +8,7 @@ data class DirectModeState(
     val startedAt: Long = 0,
     val resolution: String = "—",
     val fps: Int = 30,
-    val transport: String = "WebRTC",
+    val transport: String = "MJPEG",
     val audio: Boolean = false,
     val error: String? = null,
 )

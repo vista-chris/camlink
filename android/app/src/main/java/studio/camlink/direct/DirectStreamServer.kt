@@ -272,141 +272,17 @@ class DirectStreamServer(
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CamLink Direct</title>
 <style>
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:14px system-ui}
-#camera,#fallback{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
-#fallback{display:none}
-#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 12px;border-radius:8px;background:#000a;color:#ccc;z-index:2}
-#diag{position:fixed;left:8px;bottom:8px;padding:4px 7px;border-radius:4px;background:#000a;color:#888;font:11px monospace;z-index:3}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+#camera{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
 </style>
 </head>
 <body>
-<video id="camera" autoplay playsinline></video>
-<img id="fallback" alt="CamLink camera">
-<div id="status">Connecting to CamLink…</div>
-<div id="diag">diagnostics</div>
+<img id="camera" src="/video?k=$token" alt="CamLink camera">
 <script>
-const token = '$token';
-const video = document.getElementById('camera');
-const fallback = document.getElementById('fallback');
-const status = document.getElementById('status');
-const diag = document.getElementById('diag');
-let pc = null;
-let retry = 0;
-let connected = false;
-
-function showFallback() {
-  if (connected) return;
-  status.style.display = 'block';
-  status.textContent = 'MJPEG fallback — WebRTC video not decoded';
-  video.style.display = 'none';
-  fallback.style.display = 'block';
-  if (!fallback.src) fallback.src = '/video?k=' + encodeURIComponent(token) + '&t=' + Date.now();
-}
-
-setTimeout(showFallback, 9000);
-
-function markVideoFrames() {
-  if (video.videoWidth > 0 && video.videoHeight > 0) {
-    connected = true;
-    status.style.display = 'none';
-    fallback.style.display = 'none';
-    video.style.display = 'block';
-  }
-}
-
-video.addEventListener('loadeddata', markVideoFrames);
-video.addEventListener('resize', markVideoFrames);
-video.addEventListener('playing', markVideoFrames);
-
-let health = null;
-setInterval(async () => {
-  const state = pc ? pc.connectionState : 'new';
-  try {
-    const response = await fetch('/health?k=' + encodeURIComponent(token), { cache: 'no-store' });
-    if (response.ok) health = await response.json();
-  } catch (_) {}
-  const camera = health && health.camera
-    ? ' · cam bound=' + health.camera.bound + ' frames=' + health.camera.frames +
-      (health.camera.error ? ' · ' + String(health.camera.error).slice(0, 100) : '')
-    : '';
-  diag.textContent = state + ' · video ' + video.videoWidth + 'x' + video.videoHeight +
-    ' · ready ' + video.readyState + (connected ? ' · frames' : ' · no-frames') + camera;
-}, 1000);
-
-function waitForIce(peer) {
-  if (peer.iceGatheringState === 'complete') return Promise.resolve();
-  return new Promise(resolve => {
-    const done = () => {
-      if (peer.iceGatheringState === 'complete') {
-        peer.removeEventListener('icegatheringstatechange', done);
-        resolve();
-      }
-    };
-    peer.addEventListener('icegatheringstatechange', done);
-    setTimeout(resolve, 2500);
-  });
-}
-
-async function connect() {
-  status.textContent = 'Connecting to CamLink…';
-  pc = new RTCPeerConnection({ iceServers: [] });
-  const videoTransceiver = pc.addTransceiver('video', { direction: 'recvonly' });
-  try {
-    const caps = RTCRtpReceiver.getCapabilities('video');
-    const vp8 = caps ? caps.codecs.filter(c => c.mimeType === 'video/VP8') : [];
-    if (vp8.length) videoTransceiver.setCodecPreferences(vp8);
-  } catch (_) {}
-  pc.addTransceiver('audio', { direction: 'recvonly' });
-  pc.ontrack = event => {
-    if (event.streams && event.streams[0]) {
-      video.srcObject = event.streams[0];
-    } else {
-      if (!video.srcObject) video.srcObject = new MediaStream();
-      video.srcObject.addTrack(event.track);
-    }
-    video.play().catch(() => {});
-  };
-  pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'connected') {
-      retry = 0;
-      status.style.display = 'block';
-      status.textContent = 'Connected — waiting for video frames…';
-      setTimeout(() => { if (!connected) showFallback(); }, 5000);
-    } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
-      connected = false;
-      status.style.display = 'block';
-      status.textContent = 'Reconnecting…';
-      showFallback();
-      scheduleRetry();
-    }
-  };
-  const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  await waitForIce(pc);
-  const response = await fetch('/api/webrtc/offer?k=' + encodeURIComponent(token), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'offer', sdp: pc.localDescription.sdp }),
-  });
-  if (!response.ok) throw new Error('WebRTC offer rejected (' + response.status + ')');
-  const answer = await response.json();
-  await pc.setRemoteDescription(answer);
-}
-
-function scheduleRetry() {
-  retry = Math.min(retry + 1, 5);
-  setTimeout(() => connect().catch(showError), 1500 * retry);
-}
-
-function showError(error) {
-  console.error(error);
-  status.style.display = 'block';
-  status.textContent = 'Camera unavailable — retrying…';
-  showFallback();
-  scheduleRetry();
-}
-
-connect().catch(showError);
+const img = document.getElementById('camera');
+img.addEventListener('error', () => {
+  setTimeout(() => { img.src = '/video?k=$token&t=' + Date.now(); }, 1000);
+});
 </script>
 </body>
 </html>"""
