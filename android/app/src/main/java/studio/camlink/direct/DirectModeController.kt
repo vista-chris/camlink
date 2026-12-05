@@ -72,6 +72,7 @@ class DirectModeController(
             Manifest.permission.RECORD_AUDIO,
         ) == PackageManager.PERMISSION_GRANTED
         nextCore.setAudioEnabled(micGranted)
+        cameraEngine.setDirectMode(true)
         nextCore.startCapture(targetWidth, targetHeight, targetFps)
         cameraEngine.addFrameConsumer(nextCore.capturer)
         cameraEngine.addFrameConsumer(frameProducer)
@@ -147,6 +148,7 @@ class DirectModeController(
         runCatching { server?.stop() }
         server = null
         cameraEngine.setServiceActive(false)
+        cameraEngine.setDirectMode(false)
         _state.value = DirectModeState()
         Log.i(TAG, "Direct WebRTC link stopped")
     }

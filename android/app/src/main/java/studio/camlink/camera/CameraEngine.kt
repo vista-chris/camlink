@@ -119,6 +119,7 @@ class CameraEngine(
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var videoEnabled = false
+    private var directMode = false
     private var activeRecording: Recording? = null
     private var recordingTarget: VideoStore.Target? = null
     private var camera: Camera? = null
@@ -173,6 +174,12 @@ class CameraEngine(
         if (uiActive == active) return@post
         uiActive = active
         refreshActivation()
+    }
+
+    fun setDirectMode(active: Boolean) = post {
+        if (directMode == active) return@post
+        directMode = active
+        if (isActive()) bindInternal()
     }
 
     fun setServiceActive(active: Boolean) = post {
@@ -696,16 +703,20 @@ class CameraEngine(
                 null
             }
 
-            val captureUseCase = ImageCapture.Builder()
-                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
-                .setJpegQuality(95)
-                .setTargetRotation(rotation)
-                .setResolutionSelector(
-                    ResolutionSelector.Builder()
-                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
-                        .build(),
-                )
-                .build()
+            val captureUseCase = if (!directMode) {
+                ImageCapture.Builder()
+                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                    .setJpegQuality(95)
+                    .setTargetRotation(rotation)
+                    .setResolutionSelector(
+                        ResolutionSelector.Builder()
+                            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY)
+                            .build(),
+                    )
+                    .build()
+            } else {
+                null
+            }
 
             pendingSurfaceProvider?.let { previewUseCase.setSurfaceProvider(it) }
 
@@ -715,7 +726,7 @@ class CameraEngine(
                 val useCases = buildList {
                     add(previewUseCase)
                     add(analysisUseCase)
-                    add(captureUseCase)
+                    captureUseCase?.let(::add)
                     videoUseCase?.let(::add)
                 }
                 provider.bindToLifecycle(
@@ -729,13 +740,22 @@ class CameraEngine(
                     videoEnabled = false
                     videoBound = false
                     runCatching {
-                        provider.bindToLifecycle(
-                            lifecycleOwner,
-                            selector,
-                            previewUseCase,
-                            analysisUseCase,
-                            captureUseCase,
-                        )
+                        if (captureUseCase != null) {
+                            provider.bindToLifecycle(
+                                lifecycleOwner,
+                                selector,
+                                previewUseCase,
+                                analysisUseCase,
+                                captureUseCase,
+                            )
+                        } else {
+                            provider.bindToLifecycle(
+                                lifecycleOwner,
+                                selector,
+                                previewUseCase,
+                                analysisUseCase,
+                            )
+                        }
                     }.getOrElse { error ->
                         AppLog.w("Preview+Analysis+Capture is unsupported; retrying analysis only", error)
                         captureBound = false

@@ -3,6 +3,14 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.1.5 — 2026-12-05
+
+- Direct mode now binds only Preview + ImageAnalysis, removing ImageCapture
+  from the camera pipeline. This is the minimum CameraX configuration needed
+  for the OBS feed and avoids devices that bind three use cases but never
+  deliver analysis frames.
+- Camera diagnostics now include the last camera error in the OBS page.
+
 ## 1.1.4 — 2026-12-05
 
 - Direct mode now refuses to start without camera permission instead of serving

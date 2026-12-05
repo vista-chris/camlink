@@ -326,7 +326,8 @@ setInterval(async () => {
     if (response.ok) health = await response.json();
   } catch (_) {}
   const camera = health && health.camera
-    ? ' · cam bound=' + health.camera.bound + ' frames=' + health.camera.frames
+    ? ' · cam bound=' + health.camera.bound + ' frames=' + health.camera.frames +
+      (health.camera.error ? ' · ' + String(health.camera.error).slice(0, 100) : '')
     : '';
   diag.textContent = state + ' · video ' + video.videoWidth + 'x' + video.videoHeight +
     ' · ready ' + video.readyState + (connected ? ' · frames' : ' · no-frames') + camera;
