@@ -29,7 +29,6 @@ class DirectModeController(
     private var server: DirectStreamServer? = null
     private var core: WebRtcCore? = null
     private var peer: DirectWebRtcPeer? = null
-    private var producer: MjpegFrameProducer? = null
     private val preferences = context.getSharedPreferences("camlink_direct", Context.MODE_PRIVATE)
 
     @Synchronized
@@ -53,7 +52,6 @@ class DirectModeController(
         val targetWidth = cameraState.resolution.width
         val targetHeight = cameraState.resolution.height
         val targetFps = cameraState.fps.coerceIn(1, 60)
-        val frameProducer = MjpegFrameProducer(targetFps = targetFps, jpegQuality = 95)
 
         val nextCore = try {
             WebRtcCore(
@@ -75,13 +73,12 @@ class DirectModeController(
         cameraEngine.setDirectMode(true)
         nextCore.startCapture(targetWidth, targetHeight, targetFps)
         cameraEngine.addFrameConsumer(nextCore.capturer)
-        cameraEngine.addFrameConsumer(frameProducer)
         cameraEngine.setServiceActive(true)
 
         val nextServer = DirectStreamServer(
             port = PORT,
             token = token,
-            frameProvider = { frameProducer.latestJpeg },
+            frameProvider = { null },
             onViewerCount = { count -> _state.update { it.copy(viewers = count) } },
             onFrameWritten = { /* WebRTC does not use the MJPEG writer */ },
             statusProvider = {
@@ -109,7 +106,6 @@ class DirectModeController(
         )
         runCatching { nextServer.start() }.onFailure { error ->
             runCatching { cameraEngine.removeFrameConsumer(nextCore.capturer) }
-            runCatching { cameraEngine.removeFrameConsumer(frameProducer) }
             runCatching { nextCore.release() }
             val message = "Port $PORT is busy. Stop the other camera app and try again."
             _state.value = DirectModeState(error = message)
@@ -117,7 +113,6 @@ class DirectModeController(
         }
 
         core = nextCore
-        producer = frameProducer
         server = nextServer
         val url = "http://$ip:$PORT/c/$token"
         _state.value = DirectModeState(
@@ -138,8 +133,6 @@ class DirectModeController(
         if (!_state.value.running) return
         peer?.let { runCatching { it.close() } }
         peer = null
-        producer?.let { cameraEngine.removeFrameConsumer(it) }
-        producer = null
         core?.let { runningCore ->
             cameraEngine.removeFrameConsumer(runningCore.capturer)
             runCatching { runningCore.release() }

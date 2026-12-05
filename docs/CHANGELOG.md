@@ -3,6 +3,13 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.1.6 — 2026-12-05
+
+- Removed the MJPEG fallback producer from the live Direct-mode analysis
+  thread. It was converting every 1080p frame to JPEG alongside WebRTC,
+  starving the WebRTC encoder and holding the camera analysis rate near 1 fps.
+- WebRTC now receives the analysis frames directly at the selected rate.
+
 ## 1.1.5 — 2026-12-05
 
 - Direct mode now binds only Preview + ImageAnalysis, removing ImageCapture
