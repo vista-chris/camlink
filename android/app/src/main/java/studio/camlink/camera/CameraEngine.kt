@@ -118,6 +118,7 @@ class CameraEngine(
     private var analysis: ImageAnalysis? = null
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
+    private var videoEnabled = false
     private var activeRecording: Recording? = null
     private var recordingTarget: VideoStore.Target? = null
     private var camera: Camera? = null
@@ -425,6 +426,10 @@ class CameraEngine(
 
     fun startRecording() = post {
         if (activeRecording != null) return@post
+        if (videoCapture == null) {
+            videoEnabled = true
+            bindInternal()
+        }
         val capture = videoCapture
         if (capture == null) {
             report("The camera is not ready for video recording yet.")
@@ -570,11 +575,15 @@ class CameraEngine(
     /* ------------------------------------------------------------------ */
 
     fun addFrameConsumer(consumer: CameraFrameConsumer) {
-        if (!frameConsumers.contains(consumer)) frameConsumers.add(consumer)
+        if (frameConsumers.contains(consumer)) return
+        val wasEmpty = frameConsumers.isEmpty()
+        frameConsumers.add(consumer)
+        if (wasEmpty && isBound()) bindInternal()
     }
 
     fun removeFrameConsumer(consumer: CameraFrameConsumer) {
-        frameConsumers.remove(consumer)
+        if (!frameConsumers.remove(consumer)) return
+        if (frameConsumers.isEmpty() && isBound()) bindInternal()
     }
 
     private fun handleFrame(image: ImageProxy) {
@@ -667,23 +676,31 @@ class CameraEngine(
                 .setResolutionSelector(resolutionSelector(targetSize, preview = true))
                 .setTargetRotation(rotation)
                 .build()
-            val analysisUseCase = ImageAnalysis.Builder()
-                .setResolutionSelector(resolutionSelector(targetSize, preview = false))
-                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
-                .setTargetRotation(rotation)
-                .build()
-            analysisUseCase.setAnalyzer(analysisExecutor) { image -> handleFrame(image) }
+            val analysisUseCase = if (frameConsumers.isNotEmpty()) {
+                ImageAnalysis.Builder()
+                    .setResolutionSelector(resolutionSelector(targetSize, preview = false))
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                    .setTargetRotation(rotation)
+                    .build()
+                    .also { analysis -> analysis.setAnalyzer(analysisExecutor) { image -> handleFrame(image) } }
+            } else {
+                null
+            }
 
-            val recorder = Recorder.Builder()
-                .setQualitySelector(
-                    QualitySelector.fromOrderedList(
-                        listOf(Quality.FHD, Quality.HD, Quality.SD),
-                        FallbackStrategy.lowerQualityOrHigherThan(Quality.SD),
-                    ),
-                )
-                .build()
-            val videoUseCase = VideoCapture.withOutput(recorder)
+            val videoUseCase = if (videoEnabled) {
+                val recorder = Recorder.Builder()
+                    .setQualitySelector(
+                        QualitySelector.fromOrderedList(
+                            listOf(Quality.FHD, Quality.HD, Quality.SD),
+                            FallbackStrategy.lowerQualityOrHigherThan(Quality.SD),
+                        ),
+                    )
+                    .build()
+                VideoCapture.withOutput(recorder)
+            } else {
+                null
+            }
 
             val captureUseCase = ImageCapture.Builder()
                 .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
@@ -698,26 +715,36 @@ class CameraEngine(
 
             pendingSurfaceProvider?.let { previewUseCase.setSurfaceProvider(it) }
 
-            var videoBound = true
+            val useCases = buildList {
+                add(previewUseCase)
+                analysisUseCase?.let(::add)
+                add(captureUseCase)
+                videoUseCase?.let(::add)
+            }
+            var videoBound = false
             val boundCamera = runCatching {
                 provider.bindToLifecycle(
                     lifecycleOwner,
                     selector,
-                    previewUseCase,
-                    analysisUseCase,
-                    captureUseCase,
-                    videoUseCase,
-                )
+                    *useCases.toTypedArray(),
+                ).also { videoBound = videoUseCase != null }
             }.getOrElse { error ->
-                AppLog.w("Four CameraX use cases are unsupported; retrying without video", error)
-                videoBound = false
-                provider.bindToLifecycle(
-                    lifecycleOwner,
-                    selector,
-                    previewUseCase,
-                    analysisUseCase,
-                    captureUseCase,
-                )
+                if (videoUseCase != null) {
+                    AppLog.w("Combined CameraX use cases are unsupported; retrying without video", error)
+                    videoEnabled = false
+                    val reduced = buildList {
+                        add(previewUseCase)
+                        analysisUseCase?.let(::add)
+                        add(captureUseCase)
+                    }
+                    provider.bindToLifecycle(
+                        lifecycleOwner,
+                        selector,
+                        *reduced.toTypedArray(),
+                    )
+                } else {
+                    throw error
+                }
             }
 
             preview = previewUseCase

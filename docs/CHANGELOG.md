@@ -3,6 +3,16 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.0.0 — 2026-12-05
+
+- Preview now uses CameraX `PERFORMANCE` (SurfaceView) and `FILL_CENTER`.
+- VideoCapture is bound only while recording, instead of permanently taking a
+  CameraX slot.
+- ImageAnalysis is bound only while a direct/HDMI/NDI/streaming consumer is
+  active, so the normal viewfinder uses only Preview + ImageCapture.
+- These changes free camera pipeline bandwidth for a sharper, smoother preview.
+- Direct MJPEG remains on the selected resolution/FPS at JPEG quality 95.
+
 ## 0.9.0 — 2026-12-04
 
 - Fixed the unclickable **Allow camera & microphone** button: the full-screen
