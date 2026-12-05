@@ -3,6 +3,16 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.1.2 — 2026-12-05
+
+- Restored the CameraX ImageAnalysis stream unconditionally. The 1.0 lazy
+  analysis binding could leave Direct mode with no frames.
+- Kept VideoCapture lazy, so recording still does not occupy a camera slot until
+  needed.
+- Added an automatic MJPEG fallback in the OBS page if WebRTC cannot connect
+  within 9 seconds or drops.
+- The fallback uses the same selected resolution and JPEG quality 95.
+
 ## 1.1.1 — 2026-12-05
 
 - Direct-mode viewer count now reflects a negotiated WebRTC connection.

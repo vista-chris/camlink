@@ -575,15 +575,11 @@ class CameraEngine(
     /* ------------------------------------------------------------------ */
 
     fun addFrameConsumer(consumer: CameraFrameConsumer) {
-        if (frameConsumers.contains(consumer)) return
-        val wasEmpty = frameConsumers.isEmpty()
-        frameConsumers.add(consumer)
-        if (wasEmpty && isBound()) bindInternal()
+        if (!frameConsumers.contains(consumer)) frameConsumers.add(consumer)
     }
 
     fun removeFrameConsumer(consumer: CameraFrameConsumer) {
-        if (!frameConsumers.remove(consumer)) return
-        if (frameConsumers.isEmpty() && isBound()) bindInternal()
+        frameConsumers.remove(consumer)
     }
 
     private fun handleFrame(image: ImageProxy) {
@@ -676,17 +672,13 @@ class CameraEngine(
                 .setResolutionSelector(resolutionSelector(targetSize, preview = true))
                 .setTargetRotation(rotation)
                 .build()
-            val analysisUseCase = if (frameConsumers.isNotEmpty()) {
-                ImageAnalysis.Builder()
-                    .setResolutionSelector(resolutionSelector(targetSize, preview = false))
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
-                    .setTargetRotation(rotation)
-                    .build()
-                    .also { analysis -> analysis.setAnalyzer(analysisExecutor) { image -> handleFrame(image) } }
-            } else {
-                null
-            }
+            val analysisUseCase = ImageAnalysis.Builder()
+                .setResolutionSelector(resolutionSelector(targetSize, preview = false))
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+                .setTargetRotation(rotation)
+                .build()
+                .also { analysis -> analysis.setAnalyzer(analysisExecutor) { image -> handleFrame(image) } }
 
             val videoUseCase = if (videoEnabled) {
                 val recorder = Recorder.Builder()
@@ -717,7 +709,7 @@ class CameraEngine(
 
             val useCases = buildList {
                 add(previewUseCase)
-                analysisUseCase?.let(::add)
+                add(analysisUseCase)
                 add(captureUseCase)
                 videoUseCase?.let(::add)
             }
@@ -734,7 +726,7 @@ class CameraEngine(
                     videoEnabled = false
                     val reduced = buildList {
                         add(previewUseCase)
-                        analysisUseCase?.let(::add)
+                        add(analysisUseCase)
                         add(captureUseCase)
                     }
                     provider.bindToLifecycle(

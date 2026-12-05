@@ -272,19 +272,33 @@ class DirectStreamServer(
 <title>CamLink Direct</title>
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font:14px system-ui}
-#camera{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
+#camera,#fallback{display:block;width:100vw;height:100vh;object-fit:contain;background:#000}
+#fallback{display:none}
 #status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 12px;border-radius:8px;background:#000a;color:#ccc}
 </style>
 </head>
 <body>
 <video id="camera" autoplay playsinline></video>
+<img id="fallback" alt="CamLink camera">
 <div id="status">Connecting to CamLink…</div>
 <script>
 const token = '$token';
 const video = document.getElementById('camera');
+const fallback = document.getElementById('fallback');
 const status = document.getElementById('status');
 let pc = null;
 let retry = 0;
+let connected = false;
+
+function showFallback() {
+  if (connected) return;
+  status.style.display = 'none';
+  video.style.display = 'none';
+  fallback.style.display = 'block';
+  if (!fallback.src) fallback.src = '/video?k=' + encodeURIComponent(token) + '&t=' + Date.now();
+}
+
+setTimeout(showFallback, 9000);
 
 function waitForIce(peer) {
   if (peer.iceGatheringState === 'complete') return Promise.resolve();
@@ -317,10 +331,15 @@ async function connect() {
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'connected') {
       retry = 0;
+      connected = true;
       status.style.display = 'none';
+      fallback.style.display = 'none';
+      video.style.display = 'block';
     } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+      connected = false;
       status.style.display = 'block';
       status.textContent = 'Reconnecting…';
+      showFallback();
       scheduleRetry();
     }
   };
@@ -346,6 +365,7 @@ function showError(error) {
   console.error(error);
   status.style.display = 'block';
   status.textContent = 'Camera unavailable — retrying…';
+  showFallback();
   scheduleRetry();
 }
 
