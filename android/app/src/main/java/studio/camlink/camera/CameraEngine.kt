@@ -574,6 +574,8 @@ class CameraEngine(
     /* Frame consumers                                                     */
     /* ------------------------------------------------------------------ */
 
+    fun frameCount(): Int = frameCounter.get()
+
     fun addFrameConsumer(consumer: CameraFrameConsumer) {
         if (!frameConsumers.contains(consumer)) frameConsumers.add(consumer)
     }
@@ -707,41 +709,58 @@ class CameraEngine(
 
             pendingSurfaceProvider?.let { previewUseCase.setSurfaceProvider(it) }
 
-            val useCases = buildList {
-                add(previewUseCase)
-                add(analysisUseCase)
-                add(captureUseCase)
-                videoUseCase?.let(::add)
-            }
             var videoBound = false
+            var captureBound = true
             val boundCamera = runCatching {
+                val useCases = buildList {
+                    add(previewUseCase)
+                    add(analysisUseCase)
+                    add(captureUseCase)
+                    videoUseCase?.let(::add)
+                }
                 provider.bindToLifecycle(
                     lifecycleOwner,
                     selector,
                     *useCases.toTypedArray(),
                 ).also { videoBound = videoUseCase != null }
-            }.getOrElse { error ->
+            }.recoverCatching { firstError ->
                 if (videoUseCase != null) {
-                    AppLog.w("Combined CameraX use cases are unsupported; retrying without video", error)
+                    AppLog.w("Combined CameraX use cases are unsupported; retrying without video", firstError)
                     videoEnabled = false
-                    val reduced = buildList {
-                        add(previewUseCase)
-                        add(analysisUseCase)
-                        add(captureUseCase)
+                    videoBound = false
+                    runCatching {
+                        provider.bindToLifecycle(
+                            lifecycleOwner,
+                            selector,
+                            previewUseCase,
+                            analysisUseCase,
+                            captureUseCase,
+                        )
+                    }.getOrElse { error ->
+                        AppLog.w("Preview+Analysis+Capture is unsupported; retrying analysis only", error)
+                        captureBound = false
+                        provider.bindToLifecycle(
+                            lifecycleOwner,
+                            selector,
+                            previewUseCase,
+                            analysisUseCase,
+                        )
                     }
+                } else {
+                    AppLog.w("Preview+Analysis+Capture is unsupported; retrying analysis only", firstError)
+                    captureBound = false
                     provider.bindToLifecycle(
                         lifecycleOwner,
                         selector,
-                        *reduced.toTypedArray(),
+                        previewUseCase,
+                        analysisUseCase,
                     )
-                } else {
-                    throw error
                 }
-            }
+            }.getOrThrow()
 
             preview = previewUseCase
             analysis = analysisUseCase
-            imageCapture = captureUseCase
+            imageCapture = if (captureBound) captureUseCase else null
             videoCapture = if (videoBound) videoUseCase else null
             camera = boundCamera
             camera2Control = Camera2CameraControl.from(boundCamera.cameraControl)

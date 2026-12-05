@@ -30,6 +30,7 @@ class DirectStreamServer(
     private val onViewerCount: (Int) -> Unit,
     private val onFrameWritten: () -> Unit,
     private val webRtcOfferHandler: ((String) -> String?)? = null,
+    private val statusProvider: (() -> String)? = null,
 ) {
     private val requestedPort = port
     private val running = AtomicBoolean(false)
@@ -147,7 +148,7 @@ class DirectStreamServer(
                     client,
                     200,
                     null,
-                    """{"app":"camlink","mode":"direct","viewers":${viewers.get()},"frames":$frameCounter}""",
+                    """{"app":"camlink","mode":"direct","viewers":${viewers.get()},"frames":$frameCounter,"camera":${statusProvider?.invoke() ?: "null"}}""",
                     "application/json",
                 )
                 path == "/snapshot.jpg" -> {
@@ -317,11 +318,19 @@ video.addEventListener('loadeddata', markVideoFrames);
 video.addEventListener('resize', markVideoFrames);
 video.addEventListener('playing', markVideoFrames);
 
-setInterval(() => {
+let health = null;
+setInterval(async () => {
   const state = pc ? pc.connectionState : 'new';
+  try {
+    const response = await fetch('/health?k=' + encodeURIComponent(token), { cache: 'no-store' });
+    if (response.ok) health = await response.json();
+  } catch (_) {}
+  const camera = health && health.camera
+    ? ' · cam bound=' + health.camera.bound + ' frames=' + health.camera.frames
+    : '';
   diag.textContent = state + ' · video ' + video.videoWidth + 'x' + video.videoHeight +
-    ' · ready ' + video.readyState + (connected ? ' · frames' : ' · no-frames');
-}, 500);
+    ' · ready ' + video.readyState + (connected ? ' · frames' : ' · no-frames') + camera;
+}, 1000);
 
 function waitForIce(peer) {
   if (peer.iceGatheringState === 'complete') return Promise.resolve();

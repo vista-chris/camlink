@@ -35,6 +35,13 @@ class DirectModeController(
     @Synchronized
     fun start(): String? {
         if (_state.value.running) return null
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            val message = "Camera permission is required. Open CamLink and allow camera access."
+            _state.value = DirectModeState(error = message)
+            return message
+        }
         val ip = LocalNetwork.ipv4Address()
         if (ip == null) {
             val message = "Connect the phone to Wi-Fi, then try again."
@@ -76,6 +83,10 @@ class DirectModeController(
             frameProvider = { frameProducer.latestJpeg },
             onViewerCount = { count -> _state.update { it.copy(viewers = count) } },
             onFrameWritten = { /* WebRTC does not use the MJPEG writer */ },
+            statusProvider = {
+                val camera = cameraEngine.state.value
+                """{"bound":${camera.bound},"active":${camera.active},"frames":${cameraEngine.frameCount()},"error":${org.json.JSONObject.quote(camera.error ?: "")}}"""
+            },
             webRtcOfferHandler = { offer ->
                 synchronized(this) {
                     peer?.let { runCatching { it.close() } }

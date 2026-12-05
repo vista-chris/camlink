@@ -3,6 +3,15 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.1.4 — 2026-12-05
+
+- Direct mode now refuses to start without camera permission instead of serving
+  a blank page.
+- Camera binding falls back to Preview + ImageAnalysis if the device rejects
+  Preview + ImageAnalysis + ImageCapture, so the output feed survives.
+- `/health` now reports camera bound/active state, analysis frame count and the
+  last camera error; the OBS page shows it in the diagnostics line.
+
 ## 1.1.3 — 2026-12-05
 
 - OBS WebRTC page now prefers VP8, avoiding connected-but-black H.264/CEF
