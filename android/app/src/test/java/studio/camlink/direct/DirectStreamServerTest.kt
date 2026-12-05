@@ -31,15 +31,15 @@ class DirectStreamServerTest {
     fun `serves full-screen camera page with token`() {
         val response = request("/?k=test-token")
         assertTrue(response.contains("HTTP/1.1 200 OK"))
-        assertTrue(response.contains("<video id=\"camera\""))
-        assertTrue(response.contains("/api/webrtc/offer"))
+        assertTrue(response.contains("<img id=\"camera\""))
+        assertTrue(response.contains("/video?k=test-token"))
     }
 
     @Test
     fun `serves short stable path`() {
         val response = request("/c/test-token")
         assertTrue(response.contains("HTTP/1.1 200 OK"))
-        assertTrue(response.contains("<video id=\"camera\""))
+        assertTrue(response.contains("<img id=\"camera\""))
     }
 
     @Test

@@ -218,7 +218,7 @@ fun CameraControlsContent(
             if (profiles.any { it != DynamicRangeProfile.STANDARD }) {
                 Spacer(Modifier.height(6.dp))
                 WarningBanner(
-                    "Camera2 reports 10-bit HDR/HLG on this lens. The H.264 output is " +
+                    "Camera2 reports 10-bit HDR/HLG on this lens. The MJPEG output is " +
                         "8-bit SDR, so HDR is informational only and is never passed off as streamed HDR.",
                 )
             }

@@ -29,8 +29,8 @@ WebRTC session.
 | Photo capture during live streaming, saved to device storage | ✅ verified |
 | Pause/resume, diagnostics, TURN credential minting | ✅ working |
 | Docker LAN deployment (no domain required) | ✅ provided |
-| Android Kotlin app (CameraX, phone-hosted H.264 WebRTC OBS link, photo + long-press video, HDMI, NDI adapter) | 🟢 debug APK compiled; on-device testing pending |
-| Direct phone-hosted link (H.264 WebRTC OBS Browser Source, no PC server) | 🟢 Android direct mode compiled; device test pending |
+| Android Kotlin app (CameraX, phone-hosted MJPEG OBS link, photo + long-press video, HDMI, NDI adapter) | 🟢 debug APK compiled; on-device testing pending |
+| Direct phone-hosted link (MJPEG OBS Browser Source, no PC server) | 🟢 Android direct mode compiled; device test pending |
 | iOS SwiftUI app (AVFoundation + WebRTC, external display, NDI adapter) | 🟡 native source provided; not compiled on this Linux host |
 | Official NDI output | 🟡 adapter source only; requires licensed NDI SDK |
 | Native LOG capture | ⚠️ only where genuinely exposed; never faked |
@@ -75,15 +75,15 @@ certificate or cloud service is required.**
 ### Install the Android app
 
 A signed debug APK is built at
-[`dist/CamLink-1.3.0-debug.apk`](dist/CamLink-1.3.0-debug.apk):
+[`dist/CamLink-1.2.0-debug.apk`](dist/CamLink-1.2.0-debug.apk):
 
 ```bash
-adb install -r dist/CamLink-1.3.0-debug.apk
+adb install -r dist/CamLink-1.2.0-debug.apk
 ```
 
 Or copy the APK to the phone and tap it. Open **CamLink → Link → Start camera
 link** and paste the generated `http://<phone-ip>:8080/?k=…` URL into an OBS
-Browser Source. The phone hosts the camera page and H.264 WebRTC media directly; no
+Browser Source. The phone hosts the camera page and MJPEG stream directly; no
 `npm start`, PC signaling server, or broadcast UI is involved. See
 [the Android install guide](docs/ANDROID_INSTALL.md) for USB debugging and
 first-run steps.
@@ -279,7 +279,7 @@ Last verified on this checkout:
 
 ## Native apps
 
-Current Android version: **1.3.0** (versionCode 19). See [CHANGELOG](docs/CHANGELOG.md).
+Current Android version: **1.2.0** (versionCode 18). See [CHANGELOG](docs/CHANGELOG.md).
 
 - [Android README](android/README.md)
 - [Android install guide](docs/ANDROID_INSTALL.md)

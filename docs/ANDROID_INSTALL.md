@@ -3,15 +3,15 @@
 A signed debug APK is built at:
 
 ```text
-dist/CamLink-1.3.0-debug.apk
+dist/CamLink-1.2.0-debug.apk
 ```
 
 - Package: `studio.camlink.debug`
-- Version: `1.3.0-debug`
-- Version code: `19`
+- Version: `1.2.0-debug`
+- Version code: `18`
 - Minimum Android: 8.0 (API 26)
 - Target: Android 15 (API 35)
-- SHA-256: `2a8e3919997b26a26035e6173fb736817ddead5634d074884a93c0efcda38a80`
+- SHA-256: `f01af3a2faffe584e6c109dbbcdf16291fdcd6b4659e72245b16ab68f3de46fd`
 
 The APK is debug-signed. It is for sideloading/testing, not Play Store
 distribution and not production signing.
@@ -26,7 +26,7 @@ distribution and not production signing.
 
 ```bash
 adb devices
-adb install -r dist/CamLink-1.3.0-debug.apk
+adb install -r dist/CamLink-1.2.0-debug.apk
 ```
 
 If `adb` is not on your PATH, use the SDK copy, for example
@@ -34,7 +34,7 @@ If `adb` is not on your PATH, use the SDK copy, for example
 
 ### Option B — copy the file to the phone
 
-1. Transfer `dist/CamLink-1.3.0-debug.apk` to the phone (USB file transfer,
+1. Transfer `dist/CamLink-1.2.0-debug.apk` to the phone (USB file transfer,
    Nearby Share, Google Drive, etc.).
 2. Tap the APK in Files/Downloads.
 3. Allow **Install unknown apps** for the file manager/browser when prompted.
@@ -60,7 +60,7 @@ link itself; there is no `npm start`, signaling server, domain or cloud account.
    alive when the screen is off; use **Stop** in the app or notification to end
    it.
 
-Direct mode uses phone-hosted **H.264/AVC over WebRTC** at the resolution and frame rate selected in **Settings → Video**. OBS Browser Source loads the phone page directly. No plugin or PC server is required. Audio is Opus when microphone permission is granted.
+Direct mode uses the proven phone-hosted **MJPEG** path at the resolution and frame rate selected in **Settings → Video**. OBS Browser Source loads the phone page directly. No plugin or PC server is required. Direct output is video-only.
 
 The server uses port **8080**. The 8-character code is stored on the phone and persists across CamLink restarts, so the OBS URL stays stable while the phone keeps the same IP and port.
 

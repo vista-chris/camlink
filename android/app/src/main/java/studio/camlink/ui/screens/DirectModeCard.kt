@@ -92,7 +92,7 @@ fun DirectModeCard(
             if (state.running) {
                 "Paste this stable URL into OBS once. The code survives restarts, so the Browser Source keeps working when the phone IP and port stay the same. No npm, domain or PC server is involved."
             } else {
-                "Start the camera server on your phone, then paste the generated link into an OBS Browser Source. The phone sends H.264/AVC video over WebRTC with Opus audio when microphone permission is granted."
+                "Start the camera server on your phone, then paste the generated link into OBS. This is the proven MJPEG path used by IP Webcam/DroidCam-style apps: no PC server, plugin or cloud."
             },
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary,
@@ -165,7 +165,7 @@ fun DirectModeCard(
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        "H.264/AVC WebRTC video with microphone audio. No computer server or cloud.",
+                        "MJPEG video-only direct stream. No computer server or cloud.",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextTertiary,
                     )
