@@ -10,15 +10,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import studio.camlink.camera.CameraEngine
+import studio.camlink.streaming.WebRtcCore
 import java.security.SecureRandom
 
 /**
- * Phone-hosted camera link using the proven 0.9 MJPEG transport. OBS loads the
- * generated page and receives a multipart JPEG stream directly from the phone.
- *
- * The current preview improvements are retained: Direct mode binds only
- * Preview + ImageAnalysis, VideoCapture stays lazy, and the viewfinder uses the
- * performance/full-screen preview configuration.
+ * Owns the phone-hosted WebRTC camera link. The phone serves the OBS browser
+ * page and answers the browser's SDP offer over plain HTTP; media travels
+ * peer-to-peer over WebRTC, so the feed is H.264/AVC with Opus audio instead
+ * of a compressed MJPEG image.
  */
 class DirectModeController(
     private val context: Context,
@@ -28,7 +27,8 @@ class DirectModeController(
     val state: StateFlow<DirectModeState> = _state.asStateFlow()
 
     private var server: DirectStreamServer? = null
-    private var producer: MjpegFrameProducer? = null
+    private var core: WebRtcCore? = null
+    private var peer: DirectWebRtcPeer? = null
     private val preferences = context.getSharedPreferences("camlink_direct", Context.MODE_PRIVATE)
 
     @Synchronized
@@ -52,24 +52,67 @@ class DirectModeController(
         val targetWidth = cameraState.resolution.width
         val targetHeight = cameraState.resolution.height
         val targetFps = cameraState.fps.coerceIn(1, 60)
-        val frameProducer = MjpegFrameProducer(targetFps = targetFps, jpegQuality = 95)
+
+        val nextCore = try {
+            WebRtcCore(
+                context = context,
+                echoCancellation = true,
+                noiseSuppression = true,
+            )
+        } catch (error: Throwable) {
+            val message = "WebRTC could not start: ${error.message ?: "encoder unavailable"}"
+            _state.value = DirectModeState(error = message)
+            return message
+        }
+
+        val micGranted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        nextCore.setAudioEnabled(micGranted)
+        cameraEngine.setDirectMode(true)
+        nextCore.startCapture(targetWidth, targetHeight, targetFps)
+        cameraEngine.addFrameConsumer(nextCore.capturer)
+        cameraEngine.setServiceActive(true)
+
         val nextServer = DirectStreamServer(
             port = PORT,
             token = token,
-            frameProvider = { frameProducer.latestJpeg },
+            frameProvider = { null },
             onViewerCount = { count -> _state.update { it.copy(viewers = count) } },
-            onFrameWritten = { },
+            onFrameWritten = { /* WebRTC does not use the MJPEG writer */ },
+            statusProvider = {
+                val camera = cameraEngine.state.value
+                """{"bound":${camera.bound},"active":${camera.active},"frames":${cameraEngine.frameCount()},"error":${org.json.JSONObject.quote(camera.error ?: "")}}"""
+            },
+            webRtcOfferHandler = { offer ->
+                synchronized(this) {
+                    peer?.let { runCatching { it.close() } }
+                    val next = runCatching {
+                        DirectWebRtcPeer(
+                            factory = nextCore.factory,
+                            videoTrack = nextCore.videoTrack,
+                            audioTrack = nextCore.audioTrack.takeIf { micGranted },
+                        )
+                    }.getOrElse { error ->
+                        Log.w(TAG, "Could not create WebRTC peer", error)
+                        null
+                    }
+                    peer = next
+                    if (next != null) _state.update { it.copy(viewers = 1) }
+                    next?.answer(offer)
+                }
+            },
         )
         runCatching { nextServer.start() }.onFailure { error ->
+            runCatching { cameraEngine.removeFrameConsumer(nextCore.capturer) }
+            runCatching { nextCore.release() }
             val message = "Port $PORT is busy. Stop the other camera app and try again."
             _state.value = DirectModeState(error = message)
             return message
         }
 
-        cameraEngine.setDirectMode(true)
-        cameraEngine.setServiceActive(true)
-        cameraEngine.addFrameConsumer(frameProducer)
-        producer = frameProducer
+        core = nextCore
         server = nextServer
         val url = "http://$ip:$PORT/c/$token"
         _state.value = DirectModeState(
@@ -78,24 +121,29 @@ class DirectModeController(
             startedAt = System.currentTimeMillis(),
             resolution = "${targetWidth}×${targetHeight}",
             fps = targetFps,
-            transport = "MJPEG",
-            audio = false,
+            transport = "WebRTC/H.264",
+            audio = micGranted,
         )
-        Log.i(TAG, "Direct MJPEG link started: $url")
+        Log.i(TAG, "Direct WebRTC link started: $url")
         return null
     }
 
     @Synchronized
     fun stop() {
         if (!_state.value.running) return
-        producer?.let { cameraEngine.removeFrameConsumer(it) }
-        producer = null
+        peer?.let { runCatching { it.close() } }
+        peer = null
+        core?.let { runningCore ->
+            cameraEngine.removeFrameConsumer(runningCore.capturer)
+            runCatching { runningCore.release() }
+        }
+        core = null
         runCatching { server?.stop() }
         server = null
         cameraEngine.setServiceActive(false)
         cameraEngine.setDirectMode(false)
         _state.value = DirectModeState()
-        Log.i(TAG, "Direct MJPEG link stopped")
+        Log.i(TAG, "Direct WebRTC link stopped")
     }
 
     private fun persistentCode(): String {

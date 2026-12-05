@@ -242,7 +242,7 @@ fun SettingsScreen(container: AppContainer) {
                         Spacer(Modifier.height(8.dp))
                         LabeledValue("Version", BuildConfig.VERSION_NAME)
                         Spacer(Modifier.height(6.dp))
-                        LabeledValue("Camera transport", "MJPEG over local Wi-Fi")
+                        LabeledValue("Camera transport", "H.264/WebRTC over local Wi-Fi")
                         Spacer(Modifier.height(6.dp))
                         LabeledValue("Computer server", "Not required")
                         Spacer(Modifier.height(6.dp))

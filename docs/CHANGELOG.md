@@ -3,6 +3,16 @@
 All notable app changes are recorded here. Android versions use semantic
 `versionName` plus a monotonically increasing `versionCode`.
 
+## 1.3.0 — 2026-12-05
+
+- Direct output now uses **H.264/AVC** over WebRTC with Opus audio.
+- The OBS page advertises H.264 only and receives the phone encoder's AVC
+  track; VP8/MJPEG are not used for Direct output.
+- Removed the MJPEG producer from Direct mode so the analysis thread only
+  feeds the H.264 encoder.
+- Retains the current preview pipeline and Direct-mode Preview + Analysis
+  binding.
+
 ## 1.2.0 — 2026-12-05
 
 - Reverted the Direct transport to the proven 0.9 MJPEG path. WebRTC is no
